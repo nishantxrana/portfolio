@@ -3,6 +3,8 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 @custom-variant hover-device (@media (hover: hover) and (pointer: fine));
+/* State of the native-popover mobile menu, readable anywhere (works before hydration). */
+@custom-variant menu-open (&:where(html:has(#mobile-menu:popover-open) *));
 
 /* ==========================================================================
    Tokens — OKLCH channels ("L C H") so they work in Tailwind (`bg-accent/20`)
@@ -335,6 +337,8 @@
     color: var(--color-muted-foreground);
     font-size: 1.0625rem;
     line-height: 1.75;
+    /* Long bare URLs and identifiers in articles must wrap on phones, never widen the page. */
+    overflow-wrap: anywhere;
   }
   .prose-body > * + * {
     margin-top: 1.25em;
@@ -419,6 +423,56 @@
     color: var(--color-foreground);
     font-family: var(--font-serif);
     font-size: 1.25em;
+  }
+  /* Articles from dev.to: GFM tables, ordered lists, task lists, images, rules */
+  .prose-body table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .prose-body th,
+  .prose-body td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.55rem 1.25rem 0.55rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose-body th {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .prose-body ol {
+    list-style: decimal;
+    padding-left: 1.25em;
+  }
+  .prose-body ol > li + li {
+    margin-top: 0.5em;
+  }
+  .prose-body ul.contains-task-list > li::before {
+    content: none;
+  }
+  .prose-body ul.contains-task-list > li {
+    padding-left: 0;
+  }
+  .prose-body input[type='checkbox'] {
+    margin-right: 0.5em;
+    accent-color: var(--color-accent);
+  }
+  .prose-body img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+  }
+  .prose-body hr {
+    border-color: var(--color-line);
   }
 }
 
@@ -563,6 +617,61 @@ html.lenis body {
 }
 .lenis.lenis-stopped {
   overflow: clip;
+}
+
+/* Mobile menu: a native popover (top layer), so no ancestor filter/transform can clip it and it
+   opens without JS. Sits under the 4rem header; reveal + stagger are pure CSS. */
+.mobile-menu {
+  position: fixed;
+  inset: calc(4rem + env(safe-area-inset-top)) 0 0 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    clip-path 0.55s var(--ease-in-out-quart),
+    display 0.55s allow-discrete,
+    overlay 0.55s allow-discrete;
+}
+.mobile-menu:popover-open {
+  clip-path: inset(0 0 0 0);
+}
+@starting-style {
+  .mobile-menu:popover-open {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+.mobile-menu::backdrop {
+  background: transparent;
+}
+.mobile-menu li {
+  opacity: 0;
+  translate: 0 16px;
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    translate 0.5s var(--ease-out-expo);
+  transition-delay: calc(0.15s + var(--i, 0) * 0.05s);
+}
+.mobile-menu:popover-open li {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  .mobile-menu:popover-open li {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+html:has(#mobile-menu:popover-open) {
+  overflow: hidden;
 }
 
 /* View-transition theme switch: circular reveal from the toggle */

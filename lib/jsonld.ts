@@ -100,7 +100,7 @@ export function projectGraph(p: Project) {
   ])
 }
 
-export function postGraph(p: Post) {
+export function postGraph(p: Post, wordCount?: number) {
   return graph([
     {
       '@type': 'BlogPosting',
@@ -108,13 +108,17 @@ export function postGraph(p: Post) {
       headline: p.title,
       description: p.summary,
       url: `${site.url}${p.url}`,
+      mainEntityOfPage: p.canonical,
       datePublished: p.date,
       dateModified: p.updated ?? p.date,
       keywords: p.tags.join(', '),
-      wordCount: p.metadata.wordCount,
+      ...(wordCount ? { wordCount } : {}),
       author: { '@id': personId },
       publisher: { '@id': personId },
-      image: `${site.url}${p.url}/opengraph-image`,
+      image: p.cover ?? `${site.url}${p.url}/opengraph-image`,
+      // The same article on dev.to, where comments and reactions live.
+      sameAs: p.devtoUrl,
+      discussionUrl: p.devtoUrl,
     },
     breadcrumbs([
       { name: 'Writing', path: '/writing' },

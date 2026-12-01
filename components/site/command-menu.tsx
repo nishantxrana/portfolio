@@ -38,7 +38,16 @@ export interface CommandEntry {
   summary?: string
 }
 
-export function CommandMenu({ projects, posts }: { projects: CommandEntry[]; posts: CommandEntry[] }) {
+export function CommandMenu({
+  projects,
+  posts,
+  morePosts = 0,
+}: {
+  projects: CommandEntry[]
+  /** Latest posts only; `morePosts` older ones are reachable from /writing. */
+  posts: CommandEntry[]
+  morePosts?: number
+}) {
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const router = useRouter()
@@ -127,6 +136,12 @@ export function CommandMenu({ projects, posts }: { projects: CommandEntry[]; pos
                   <NotebookPen /> {p.title}
                 </CommandItem>
               ))}
+              {morePosts > 0 && (
+                <CommandItem value="all writing older posts archive" onSelect={() => go('/writing')}>
+                  <ArrowUpRight /> All writing
+                  <span className="ml-auto pl-4 text-xs text-subtle">+{morePosts} older</span>
+                </CommandItem>
+              )}
             </CommandGroup>
           )}
           <CommandSeparator />

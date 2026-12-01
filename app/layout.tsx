@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google'
 import { site } from '@/content/site'
-import { hasWriting, posts, projects } from '@/lib/content'
+import { getPosts, projects } from '@/lib/content'
 import { Header } from '@/components/site/header'
 import { Footer } from '@/components/site/footer'
 import { Providers } from '@/components/site/providers'
@@ -64,7 +64,12 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** Command menu lists only the latest posts; the full list is one click away at /writing. */
+const MENU_POSTS = 20
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const posts = await getPosts()
+  const hasWriting = posts.length > 0
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
@@ -82,7 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header showWriting={hasWriting} />
           <CommandMenu
             projects={projects.map((p) => ({ title: p.title, href: p.url, summary: p.summary }))}
-            posts={posts.map((p) => ({ title: p.title, href: p.url, summary: p.summary }))}
+            posts={posts.slice(0, MENU_POSTS).map((p) => ({ title: p.title, href: p.url, summary: p.summary }))}
+            morePosts={Math.max(0, posts.length - MENU_POSTS)}
           />
           <main id="main" tabIndex={-1} className="outline-none">
             {children}

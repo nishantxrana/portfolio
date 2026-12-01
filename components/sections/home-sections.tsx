@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowUpRight, BadgeCheck } from 'lucide-react'
 import { site } from '@/content/site'
 import { certifications, education, experiences, formatPeriod, skillCategories } from '@/content/resume'
-import { posts, projects } from '@/lib/content'
+import { featuredProjects, getPosts, projects } from '@/lib/content'
 import { formatDate } from '@/lib/utils'
 import { Terminal } from '@/components/fx/terminal'
 import { ProjectCard } from './project-card'
@@ -12,6 +12,8 @@ const accentText = { accent: 'text-accent', cyan: 'text-cyan', amber: 'text-ambe
 const accentBg = { accent: 'bg-accent', cyan: 'bg-cyan', amber: 'bg-amber' } as const
 
 export function WorkSection() {
+  // Keep the claim true as projects are added (some may be internal).
+  const allOpenSource = featuredProjects.every((p) => p.status === 'open-source')
   return (
     <section aria-labelledby="work-title" id="work" className="container-page scroll-mt-20 pt-24 sm:pt-32">
       <SectionHeader
@@ -24,15 +26,15 @@ export function WorkSection() {
             <span className="font-serif font-normal text-muted-foreground italic">built and run</span>.
           </>
         }
-        lede="Each one is open source, has an architecture you can read, and was shaped by a security or reliability constraint."
+        lede={`${allOpenSource ? 'Each one is open source, has' : 'Each one has'} an architecture you can read, and was shaped by a security or reliability constraint.`}
         action={
           <Link href="/projects" className="link-underline shrink-0 font-mono text-xs text-muted-foreground">
-            all case studies →
+            all {projects.length} case studies →
           </Link>
         }
       />
       <div className="grid gap-6">
-        {projects.map((p, i) => (
+        {featuredProjects.map((p, i) => (
           <ProjectCard key={p.slug} project={p} index={i} />
         ))}
       </div>
@@ -196,7 +198,8 @@ export function CredentialsSection() {
   )
 }
 
-export function WritingSection() {
+export async function WritingSection() {
+  const posts = await getPosts()
   if (posts.length === 0) return null
   return (
     <section aria-labelledby="writing-title" id="writing" className="container-page scroll-mt-20 pt-32 sm:pt-40">
@@ -220,9 +223,9 @@ export function WritingSection() {
               </time>
               <span className="text-xl font-medium tracking-tight transition-colors group-hover:text-accent sm:col-span-7">
                 {p.title}
-                {p.draft && <span className="ml-2 font-mono text-[10px] text-amber uppercase">draft</span>}
+                {p.sample && <span className="ml-2 font-mono text-[10px] text-amber uppercase">sample</span>}
               </span>
-              <span className="text-sm text-subtle sm:col-span-3 sm:text-right">{p.metadata.readingTime} min read</span>
+              <span className="text-sm text-subtle sm:col-span-3 sm:text-right">{p.readingTime} min read</span>
             </Link>
           </li>
         ))}

@@ -3,7 +3,18 @@
 
 import { site } from '@/content/site'
 import { certifications, education, experiences, formatPeriod, metrics, skillCategories } from '@/content/resume'
-import { getPage, getPost, getProject, posts, projects, type Project } from '@/lib/content'
+import {
+  getPage,
+  getPost,
+  getPostContent,
+  getPostPage,
+  getPostPageCount,
+  getPosts,
+  getProject,
+  projects,
+  writingPagePath,
+  type Project,
+} from '@/lib/content'
 import { architectureToMermaid } from '@/components/fx/architecture'
 import { estimateTokens } from '@/lib/utils'
 
@@ -170,28 +181,52 @@ export function projectMarkdown(slug: string) {
   ].join('\n')
 }
 
-export function writingMarkdown() {
+export async function writingMarkdown(n = 1) {
+  const page = await getPostPage(n)
+  if (!page) return null
+  const path = writingPagePath(n)
+  const nav = [
+    n > 1 ? `[← Newer](${abs(`${writingPagePath(n - 1)}.md`)})` : '',
+    n < page.pageCount ? `[Older →](${abs(`${writingPagePath(n + 1)}.md`)})` : '',
+  ].filter(Boolean)
   return [
-    frontmatter({ title: `Writing — ${site.name}`, url: abs('/writing') }),
-    '# Writing',
+    frontmatter({
+      title: `Writing${n > 1 ? ` (page ${n})` : ''} — ${site.name}`,
+      url: abs(path),
+      page: page.pageCount > 1 ? `${n} of ${page.pageCount}` : undefined,
+    }),
+    `# Writing${n > 1 ? ` — page ${n} of ${page.pageCount}` : ''}`,
     '',
-    posts.length
-      ? posts.map((p) => `- [${p.title}](${abs(p.url)}) — ${p.date.slice(0, 10)}. ${p.summary}`).join('\n')
+    page.posts.length
+      ? page.posts
+          .map((p) => `- [${p.title}](${abs(`${p.url}.md`)}) — ${p.date.slice(0, 10)}. ${p.summary}`)
+          .join('\n')
       : '_No published posts yet._',
-    footer('/writing'),
+    ...(nav.length ? ['', nav.join(' · ')] : []),
+    footer(path),
   ].join('\n')
 }
 
-export function postMarkdown(slug: string) {
-  const p = getPost(slug)
+export async function postMarkdown(slug: string) {
+  const p = await getPost(slug)
   if (!p) return null
+  const { markdown } = await getPostContent(p.id)
   return [
-    frontmatter({ title: p.title, description: p.summary, url: abs(p.url), date: p.date, tags: p.tags.join(', ') }),
+    frontmatter({
+      title: p.title,
+      description: p.summary,
+      url: abs(p.url),
+      canonical: p.canonical,
+      date: p.date,
+      updated: p.updated,
+      tags: p.tags.join(', '),
+      discussion: p.devtoUrl,
+    }),
     `# ${p.title}`,
     '',
     `_${p.summary}_`,
     '',
-    absolutize(p.raw.trim()),
+    absolutize(markdown),
     footer(p.url),
   ].join('\n')
 }
@@ -243,9 +278,14 @@ export function pageMarkdown(slug: string) {
 }
 
 /** Map a site path ("/", "/projects/argus") to its Markdown, or null if there is none. */
-export function markdownFor(path: string): string | null {
+export async function markdownFor(path: string): Promise<string | null> {
   const clean = path.replace(/\/+$/, '') || '/'
-  const [, section, slug, extra] = clean.split('/')
+  const [, section, slug, extra, more] = clean.split('/')
+  if (more) return null
+  if (section === 'writing' && slug === 'page' && extra && /^\d+$/.test(extra)) {
+    const n = Number(extra)
+    return n > 1 ? writingMarkdown(n) : null
+  }
   if (extra) return null
   if (clean === '/') return homeMarkdown()
   if (section === 'projects') return slug ? projectMarkdown(slug) : projectsMarkdown()
@@ -256,14 +296,20 @@ export function markdownFor(path: string): string | null {
   return null
 }
 
-/** Every path that has a Markdown twin. */
-export function markdownPaths() {
+/**
+ * Paths that have a Markdown twin. Posts are limited to the newest `postLimit` (older ones still
+ * have twins, rendered on first request) so builds and llms-full.txt never fetch every article.
+ */
+export async function markdownPaths({ postLimit = Infinity }: { postLimit?: number } = {}) {
+  const posts = await getPosts()
+  const pageCount = await getPostPageCount()
   return [
     '/',
     '/projects',
     ...projects.map((p) => p.url),
     '/writing',
-    ...posts.map((p) => p.url),
+    ...Array.from({ length: pageCount - 1 }, (_, i) => writingPagePath(i + 2)),
+    ...posts.slice(0, postLimit).map((p) => p.url),
     '/resume',
     '/now',
     '/uses',

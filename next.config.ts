@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Dev only: let a phone on the same Wi-Fi (http://192.168.x.x:3000) load dev assets, or React
+  // never hydrates there and nothing interactive works. Ignored by `next build` / production.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
   env: {
     // Optional overrides for content/site.ts (read from .env / Vercel env at build time).
     // Empty string = use the default in content/site.ts. Legacy VITE_* keys from v2 still work.
@@ -73,6 +76,10 @@ const nextConfig: NextConfig = {
     SITE_SHOW_PROJECTS: pick('SITE_SHOW_PROJECTS', 'VITE_SHOW_PROJECTS'),
     SITE_SHOW_SKILLS: pick('SITE_SHOW_SKILLS', 'VITE_SHOW_SKILLS'),
     SITE_SHOW_CREDENTIALS: pick('SITE_SHOW_CREDENTIALS', 'VITE_SHOW_CERTIFICATIONS'),
+    // Writing: dev.to username whose published articles appear under /writing (empty = off).
+    DEVTO_USERNAME: pick('DEVTO_USERNAME'),
+    // "1" = use the sample articles in lib/devto-fixture.ts (tests/CI). Never set in production.
+    DEVTO_FIXTURE: pick('DEVTO_FIXTURE'),
     BUILD_SHA: gitSha(),
     BUILD_BRANCH: gitBranch(),
     BUILD_TIME: new Date().toISOString(),

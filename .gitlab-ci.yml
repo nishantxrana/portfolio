@@ -3,6 +3,8 @@ image: mcr.microsoft.com/playwright:v1.65.1-noble
 
 variables:
   NEXT_TELEMETRY_DISABLED: '1'
+  # Sample dev.to posts so the build and tests never depend on dev.to being reachable.
+  DEVTO_FIXTURE: '1'
   npm_config_cache: '$CI_PROJECT_DIR/.npm'
 
 cache:

@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 const pages = [
@@ -93,8 +95,179 @@ test.describe('agents', () => {
     })
     expect(res.status()).toBe(200)
     const body = await res.text()
-    for (const tool of ['get_profile', 'list_projects', 'get_project', 'get_resume', 'search_content'])
+    for (const tool of [
+      'get_profile',
+      'list_projects',
+      'get_project',
+      'list_posts',
+      'get_post',
+      'get_resume',
+      'search_content',
+    ])
       expect(body).toContain(tool)
+  })
+})
+
+/* ---------- Route guard: every page route keeps the agent contract ---------- */
+
+// A concrete URL for each dynamic route, so the guard can request it.
+const SAMPLE_FOR_DYNAMIC: Record<string, string> = {
+  '/projects/[slug]': '/projects/argus',
+  '/writing/[slug]': '/writing/sample-pipeline-notes',
+  '/writing/page/[n]': '/writing/page/2',
+}
+
+function pageRoutes(dir = 'app', base = ''): { route: string; file: string }[] {
+  const out: { route: string; file: string }[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name.startsWith('_') || entry.name === 'api' || entry.name === 'md') continue
+      // Route groups "(x)" don't add a segment.
+      const seg = /^\(.*\)$/.test(entry.name) ? '' : `/${entry.name}`
+      out.push(...pageRoutes(full, base + seg))
+    } else if (entry.name === 'page.tsx') {
+      out.push({ route: base || '/', file: full })
+    }
+  }
+  return out
+}
+
+test.describe('route guard', () => {
+  const routes = pageRoutes()
+
+  test('every page exports ensureStatic and has a canonical + markdown alternate', async ({ request }) => {
+    for (const { route, file } of routes) {
+      expect(fs.readFileSync(file, 'utf8'), `${file} must export ensureStatic`).toMatch(
+        /export const ensureStatic = 'navigation'/,
+      )
+      const url = route.includes('[') ? SAMPLE_FOR_DYNAMIC[route] : route
+      expect(url, `add a sample URL for ${route} to SAMPLE_FOR_DYNAMIC`).toBeTruthy()
+      if (url!.startsWith('/writing/') && !(await hasSamplePosts(request))) continue
+      const html = await (await request.get(url!, { headers: { Accept: 'text/html' } })).text()
+      expect(html, `${url} canonical`).toContain('rel="canonical"')
+      expect(html, `${url} markdown alternate`).toContain('type="text/markdown"')
+      const md = await request.get(url === '/' ? '/index.md' : `${url}.md`)
+      expect(md.status(), `${url}.md twin`).toBe(200)
+    }
+  })
+
+  test('static routes are in the sitemap and llms.txt', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text()
+    const llms = await (await request.get('/llms.txt')).text()
+    for (const { route } of routes.filter((r) => !r.route.includes('['))) {
+      if (route === '/writing' && !(await hasSamplePosts(request))) continue
+      expect(sitemap, `sitemap: ${route}`).toContain(`<loc>https://nishantxrana.com${route === '/' ? '' : route}</loc>`)
+      if (route !== '/' && route !== '/projects' && route !== '/writing')
+        expect(llms, `llms.txt: ${route}`).toContain(`${route}.md`)
+    }
+  })
+})
+
+/* ---------- Writing (dev.to); needs a build with DEVTO_FIXTURE=1 ---------- */
+
+let samplePosts: boolean | undefined
+async function hasSamplePosts(request: APIRequestContext) {
+  samplePosts ??= (await (await request.get('/llms.txt')).text()).includes('/writing/sample-pipeline-notes')
+  return samplePosts
+}
+
+test.describe('writing', () => {
+  test.beforeEach(async ({ request }) => {
+    test.skip(!(await hasSamplePosts(request)), 'build with DEVTO_FIXTURE=1 to run the writing tests')
+  })
+
+  test('index paginates at 20 and page 1 has a single URL', async ({ request }) => {
+    const one = await (await request.get('/writing')).text()
+    expect(one.match(/href="\/writing\/sample-[^"]+"/g)?.length).toBeGreaterThanOrEqual(20)
+    expect(one).toContain('href="/writing/page/2"')
+    const two = await request.get('/writing/page/2')
+    expect(two.status()).toBe(200)
+    expect(await two.text()).toContain('Sample note 22')
+    expect((await request.get('/writing/page/1')).status()).toBe(404)
+    expect((await request.get('/writing/page/9')).status()).toBe(404)
+  })
+
+  test('post: sanitized HTML, highlighted code, canonical rules', async ({ request }) => {
+    const html = await (await request.get('/writing/sample-pipeline-notes')).text()
+    expect(html).not.toContain("alert('stripped")
+    expect(html).toContain('data-rehype-pretty-code-figure')
+    expect(html).toContain('<table>')
+    expect(html).toContain('<link rel="canonical" href="https://nishantxrana.com/writing/sample-pipeline-notes"/>')
+    expect(html).toContain('"@type":"BlogPosting"')
+    // No canonical set on dev.to → this site defers to dev.to.
+    const other = await (await request.get('/writing/sample-cluster-checklist-9x1p')).text()
+    expect(other).toContain('<link rel="canonical" href="https://dev.to/sample/sample-cluster-checklist-9x1p"/>')
+    // Older posts (not prebuilt) render on demand.
+    expect((await request.get('/writing/sample-note-22')).status()).toBe(200)
+    expect((await request.get('/writing/does-not-exist')).status()).toBe(404)
+  })
+
+  test('post twin, feeds and MCP carry the article', async ({ request }) => {
+    const md = await (await request.get('/writing/sample-pipeline-notes', { headers: { Accept: 'text/markdown' } })).text()
+    expect(md).toMatch(/^---\ntitle: "Sample: pipeline notes"/)
+    expect(md).toContain('[nishantxrana/portfolio](https://github.com/nishantxrana/portfolio)')
+    expect(md).not.toContain('<script')
+    expect(await (await request.get('/rss.xml')).text()).toContain('/writing/sample-pipeline-notes</link>')
+    const mcp = (method: string, params: object) =>
+      request.post('/api/mcp', {
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          'MCP-Protocol-Version': '2025-06-18',
+        },
+        data: { jsonrpc: '2.0', id: 1, method, params },
+      })
+    const list = await (await mcp('tools/call', { name: 'list_posts', arguments: { page: 2, per_page: 20 } })).text()
+    expect(list).toContain('sample-note-22')
+    const post = await (await mcp('tools/call', { name: 'get_post', arguments: { slug: 'sample-agents-and-infra' } })).text()
+    expect(post).toContain('Short sample body')
+    // dev.to classic-editor front matter inside the body is stripped.
+    expect(post).not.toContain('Sample with editor front matter')
+  })
+})
+
+/* ---------- Phone: menu and theme ---------- */
+
+test.describe('mobile', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  async function expectMenuWorks(page: Page) {
+    const menu = page.locator('#mobile-menu')
+    await page.getByRole('button', { name: 'Menu', exact: true }).tap()
+    await expect(menu).toBeVisible()
+    expect((await menu.boundingBox())!.height).toBeGreaterThan(300)
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+  }
+
+  test('burger opens a full-height menu; links navigate and close it', async ({ page }) => {
+    await page.goto('/')
+    await expectMenuWorks(page)
+    await page.getByRole('button', { name: 'Menu', exact: true }).tap()
+    await page.locator('#mobile-menu').getByRole('link', { name: /Work/ }).tap()
+    await expect(page).toHaveURL(/\/projects$/)
+    await expect(page.locator('#mobile-menu')).toBeHidden()
+  })
+
+  test('theme toggle flips and persists', async ({ page }) => {
+    await page.goto('/')
+    const before = await page.evaluate(() => document.documentElement.dataset.theme)
+    await page.locator('[data-theme-toggle]').tap()
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
+    const after = await page.evaluate(() => document.documentElement.dataset.theme)
+    await page.reload()
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(after)
+  })
+
+  test('menu and theme still work when the JS bundle never loads', async ({ page }) => {
+    // What a phone sees if the app bundle is blocked or slow (e.g. a dev server on the LAN).
+    await page.route('**/_next/static/**/*.js', (route) => route.abort())
+    await page.goto('/')
+    await expectMenuWorks(page)
+    const before = await page.evaluate(() => document.documentElement.dataset.theme)
+    await page.locator('[data-theme-toggle]').tap()
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
   })
 })
 
@@ -102,7 +275,9 @@ test.describe('responsive', () => {
   for (const width of [320, 375, 768, 1024, 1440, 1920, 2560]) {
     test(`no horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/', '/projects/argus', '/resume']) {
+      const paths = ['/', '/projects/argus', '/resume', '/writing']
+      if (await hasSamplePosts(page.request)) paths.push('/writing/sample-pipeline-notes')
+      for (const path of paths) {
         await page.goto(path)
         const { overflow, client } = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -121,7 +296,7 @@ test.describe('responsive', () => {
 })
 
 test.describe('accessibility', () => {
-  for (const path of ['/', '/projects/argus', '/resume', '/now']) {
+  for (const path of ['/', '/projects/argus', '/resume', '/now', '/writing']) {
     for (const theme of ['dark', 'light'] as const) {
       test(`${path} (${theme}) has no serious axe violations`, async ({ page }) => {
         await page.addInitScript((t) => localStorage.setItem('theme', t), theme)

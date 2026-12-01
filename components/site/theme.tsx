@@ -8,8 +8,12 @@ import { cn } from '@/lib/utils'
 export type Theme = 'light' | 'dark'
 const KEY = 'theme'
 
-/** Runs before first paint (inlined in <head>) so the theme never flashes. */
-export const themeScript = `(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('${KEY}');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}})()`
+/**
+ * Runs before first paint (inlined in <head>) so the theme never flashes. It also handles taps on
+ * `[data-theme-toggle]` until React hydrates the button (marked `data-ready`), so the toggle works
+ * on slow connections or if the JS bundle never arrives.
+ */
+export const themeScript = `(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('${KEY}');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}d.dataset.theme=t}catch(e){d.dataset.theme='dark'}document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-theme-toggle]');if(!b||b.dataset.ready)return;var n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;try{localStorage.setItem('${KEY}',n)}catch(_){}})})()`
 
 function read(): Theme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
@@ -59,6 +63,11 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
+      data-theme-toggle
+      // Hydrated: React's handler (with the view transition) takes over from the inline fallback.
+      ref={(el) => {
+        if (el) el.dataset.ready = '1'
+      }}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect()
         toggle({ x: r.left + r.width / 2, y: r.top + r.height / 2 })

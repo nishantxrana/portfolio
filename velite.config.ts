@@ -41,25 +41,7 @@ const projects = defineCollection({
     .transform((d) => ({ ...d, url: `/projects/${d.slug}` })),
 })
 
-const posts = defineCollection({
-  name: 'Post',
-  pattern: 'writing/*.mdx',
-  schema: s
-    .object({
-      title: s.string().max(90),
-      slug: s.slug('writing'),
-      summary: s.string().max(260),
-      date: s.isodate(),
-      updated: s.isodate().optional(),
-      tags: s.array(s.string()).default([]),
-      draft: s.boolean().default(false),
-      metadata: s.metadata(),
-      toc: s.toc({ maxDepth: 2 }),
-      raw: s.raw(),
-      body: s.mdx(),
-    })
-    .transform((d) => ({ ...d, url: `/writing/${d.slug}` })),
-})
+// Writing is not here: articles come from dev.to at runtime (lib/devto.ts), never from the repo.
 
 const pages = defineCollection({
   name: 'Page',
@@ -86,7 +68,7 @@ export default defineConfig({
     name: '[name]-[hash:6].[ext]',
     clean: true,
   },
-  collections: { projects, posts, pages },
+  collections: { projects, pages },
   mdx: {
     rehypePlugins: [
       rehypeSlug,

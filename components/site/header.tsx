@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import { Command } from 'lucide-react'
 import { site } from '@/content/site'
 import { OPEN_COMMAND_MENU, primaryNav } from '@/lib/nav'
@@ -14,11 +14,7 @@ import { ThemeToggle } from './theme'
 export function Header({ showWriting }: { showWriting: boolean }) {
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
-  // The menu is "open at" a path, so navigating anywhere closes it without an effect.
-  const [openAt, setOpenAt] = useState<string | null>(null)
-  const open = openAt === pathname
-  const setOpen = (next: boolean | ((v: boolean) => boolean)) =>
-    setOpenAt((typeof next === 'function' ? next(open) : next) ? pathname : null)
+  const menuRef = useRef<HTMLElement>(null)
   const nav = primaryNav.filter((n) => showWriting || n.href !== '/writing')
 
   useEffect(() => {
@@ -28,139 +24,123 @@ export function Header({ showWriting }: { showWriting: boolean }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // The mobile menu is a native popover: it opens before hydration (or without JS), and Esc /
+  // outside taps close it. React only pauses smooth scrolling and closes it after navigation.
   useEffect(() => {
-    lockScroll(open)
-    document.documentElement.style.overflow = open ? 'hidden' : ''
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenAt(null)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+    const menu = menuRef.current
+    if (!menu) return
+    const onToggle = (e: Event) => lockScroll((e as ToggleEvent).newState === 'open')
+    menu.addEventListener('toggle', onToggle)
+    return () => menu.removeEventListener('toggle', onToggle)
+  }, [])
+
+  useEffect(() => {
+    if (menuRef.current?.matches(':popover-open')) menuRef.current.hidePopover()
+  }, [pathname])
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300',
-        'pt-[env(safe-area-inset-top)]',
-        scrolled || open
-          ? 'border-b border-line bg-background/75 backdrop-blur-xl backdrop-saturate-150'
-          : 'border-b border-transparent',
-      )}
-    >
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="group flex items-center gap-3" aria-label={`${site.name}, home`}>
-          <Mark />
-          <span className="hidden font-mono text-[13px] tracking-tight text-foreground sm:inline">
-            nishant<span className="text-subtle">.</span>rana
-          </span>
-        </Link>
-
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-              className={cn(
-                'group relative rounded-full px-3.5 py-2 text-sm transition-colors',
-                isActive(item.href) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span className="mr-1.5 font-mono text-[10px] text-subtle transition-colors group-hover:text-accent">
-                {item.index}
-              </span>
-              {item.label}
-              {isActive(item.href) && (
-                <motion.span
-                  layoutId="nav-active"
-                  className="absolute inset-x-3 -bottom-px h-px bg-accent"
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
-                />
-              )}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_MENU))}
-            className="hidden h-9 items-center gap-2 rounded-full border border-line pr-1.5 pl-3 text-xs text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground sm:inline-flex"
-            aria-label="Open command menu"
-          >
-            Search
-            <kbd className="kbd gap-0.5">
-              <Command className="size-2.5" />K
-            </kbd>
-          </button>
-          <ThemeToggle />
-          <button
-            type="button"
-            className="relative inline-flex size-9 items-center justify-center rounded-full md:hidden"
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span
-              className={cn(
-                'absolute h-px w-4 bg-foreground transition-transform duration-300',
-                open ? 'rotate-45' : '-translate-y-[3px]',
-              )}
-            />
-            <span
-              className={cn(
-                'absolute h-px w-4 bg-foreground transition-transform duration-300',
-                open ? '-rotate-45' : 'translate-y-[3px]',
-              )}
-            />
-          </button>
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            id="mobile-menu"
-            aria-label="Mobile"
-            initial={{ clipPath: 'inset(0 0 100% 0)' }}
-            animate={{ clipPath: 'inset(0 0 0% 0)' }}
-            exit={{ clipPath: 'inset(0 0 100% 0)' }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-            className="fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] bottom-0 bg-background md:hidden"
-          >
-            <div className="container-page flex h-full flex-col justify-between pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-              <ul className="divide-y divide-line border-y border-line">
-                {[{ href: '/', label: 'Home', index: '00' }, ...nav].map((item, i) => (
-                  <motion.li
-                    key={item.href}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.15 + i * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    <Link
-                      href={item.href}
-                      className="flex items-baseline justify-between py-4 text-[2.5rem] leading-none font-medium tracking-[-0.04em]"
-                    >
-                      {item.label}
-                      <span className="font-mono text-xs tracking-normal text-subtle">{item.index}</span>
-                    </Link>
-                  </motion.li>
-                ))}
-              </ul>
-              <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-                <a href={`mailto:${site.email}`} className="link-underline">
-                  {site.email}
-                </a>
-                <span>{site.location.city}, IN</span>
-              </div>
-            </div>
-          </motion.nav>
+    <>
+      <header
+        className={cn(
+          'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300',
+          'pt-[env(safe-area-inset-top)]',
+          scrolled
+            ? 'border-b border-line bg-background/75 backdrop-blur-xl backdrop-saturate-150'
+            : 'border-b border-transparent',
+          'menu-open:border-line menu-open:bg-background',
         )}
-      </AnimatePresence>
-    </header>
+      >
+        <div className="container-page flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="group flex items-center gap-3" aria-label={`${site.name}, home`}>
+            <Mark />
+            <span className="hidden font-mono text-[13px] tracking-tight text-foreground sm:inline">
+              nishant<span className="text-subtle">.</span>rana
+            </span>
+          </Link>
+
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            {nav.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                className={cn(
+                  'group relative rounded-full px-3.5 py-2 text-sm transition-colors',
+                  isActive(item.href) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <span className="mr-1.5 font-mono text-[10px] text-subtle transition-colors group-hover:text-accent">
+                  {item.index}
+                </span>
+                {item.label}
+                {isActive(item.href) && (
+                  <motion.span
+                    layoutId="nav-active"
+                    className="absolute inset-x-3 -bottom-px h-px bg-accent"
+                    transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
+                  />
+                )}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_MENU))}
+              className="hidden h-9 items-center gap-2 rounded-full border border-line pr-1.5 pl-3 text-xs text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground sm:inline-flex"
+              aria-label="Open command menu"
+            >
+              Search
+              <kbd className="kbd gap-0.5">
+                <Command className="size-2.5" />K
+              </kbd>
+            </button>
+            <ThemeToggle className="size-10" />
+            <button
+              type="button"
+              popoverTarget="mobile-menu"
+              className="relative inline-flex size-10 items-center justify-center rounded-full md:hidden"
+              aria-label="Menu"
+            >
+              <span className="absolute h-px w-4 -translate-y-[3px] bg-foreground transition-[translate,rotate] duration-300 menu-open:translate-y-0 menu-open:rotate-45" />
+              <span className="absolute h-px w-4 translate-y-[3px] bg-foreground transition-[translate,rotate] duration-300 menu-open:translate-y-0 menu-open:-rotate-45" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Kept outside <header>: its backdrop-filter would become the containing block and collapse it. */}
+      <nav ref={menuRef} id="mobile-menu" popover="auto" aria-label="Mobile" className="mobile-menu md:hidden">
+        <div className="container-page flex h-full flex-col justify-between pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
+          <ul className="divide-y divide-line border-y border-line">
+            {[{ href: '/', label: 'Home', index: '00' }, ...nav].map((item, i) => (
+              <li key={item.href} style={{ '--i': i } as React.CSSProperties}>
+                <Link
+                  href={item.href}
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                  onClick={() => menuRef.current?.hidePopover()}
+                  className="flex items-baseline justify-between py-4 text-[2.5rem] leading-none font-medium tracking-[-0.04em]"
+                >
+                  {item.label}
+                  <span className="font-mono text-xs tracking-normal text-subtle">{item.index}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-between gap-4 font-mono text-xs text-muted-foreground">
+            <a href={`mailto:${site.email}`} className="link-underline truncate">
+              {site.email}
+            </a>
+            <span className="shrink-0">
+              {site.location.city}, {site.location.countryCode}
+            </span>
+          </div>
+        </div>
+      </nav>
+    </>
   )
 }
 
