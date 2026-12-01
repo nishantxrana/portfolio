@@ -1,4 +1,13 @@
-# Quality gate for every push and merge request: lint, types, build, end-to-end tests.
+# Quality gate: lint, types, build, end-to-end tests.
+#
+# PAUSED: pushes and merge requests don't trigger this pipeline; deploys use Vercel's own build.
+# To run it once anyway: GitLab → Build → Pipelines → Run pipeline, with variable RUN_GITLAB_CI = 1.
+# To turn automatic runs back on: delete the `workflow:` block below (the job's `rules:` take over).
+workflow:
+  rules:
+    - if: $RUN_GITLAB_CI == "1"
+    - when: never
+
 image: mcr.microsoft.com/playwright:v1.65.1-noble
 
 variables:
