@@ -1,0 +1,60 @@
+---
+title: Argus
+slug: argus
+summary: AI-assisted Azure DevOps monitoring platform. Sprint, build, pull request and release visibility in one dashboard, with server-side encrypted PATs and multi-provider AI failure analysis.
+role: Solo engineer · design, build, deploy
+period: '2026'
+order: 1
+status: open-source
+stack: [Node.js, Express, React, MongoDB, Docker, Azure App Service, GitHub Actions, OpenAI · Groq · Gemini]
+highlights:
+  - AI diagnoses failed builds, summarizes sprints and explains PRs, with free-model fallback routing across providers
+  - Azure DevOps PATs encrypted at rest and never sent to the browser; read-only scopes only
+  - Webhooks with polling as a backup feed in-process agents that push alerts to Google Chat
+stat: { value: '5', label: 'read-only ADO scopes' }
+links:
+  github: https://github.com/nishantxrana/Argus
+  live: https://stginsightops.azurewebsites.net/
+updated: 2026-11-16
+architecture:
+  nodes:
+    - { id: spa, label: React SPA, sub: JWT + org headers, col: 0, row: 1, kind: client }
+    - { id: api, label: Express API, sub: REST /api, col: 1, row: 1 }
+    - { id: agents, label: Agents & workflows, sub: monitor · analyze · execute, col: 1, row: 2 }
+    - { id: db, label: MongoDB, sub: encrypted PATs, col: 2, row: 0, kind: data }
+    - { id: ado, label: Azure DevOps, sub: read-only, col: 2, row: 1, kind: external }
+    - { id: ai, label: AI providers, sub: OpenAI · Groq · Gemini, col: 2, row: 2, kind: external }
+    - { id: chat, label: Google Chat, sub: alerts, col: 3, row: 2, kind: external }
+  edges:
+    - { from: spa, to: api, label: HTTPS }
+    - { from: api, to: db }
+    - { from: api, to: ado, label: PAT }
+    - { from: agents, to: ai }
+    - { from: ado, to: agents, label: webhooks }
+    - { from: agents, to: chat }
+---
+
+## The problem
+
+Teams on Azure DevOps lose hours digging through failed pipelines, guessing at sprint blockers and filtering noisy alerts. The information exists, but it's spread across boards, builds, pull requests and releases, and nothing explains *why* a build failed.
+
+## What I built
+
+Argus pulls work items, builds, pull requests and releases into one dashboard across several Azure DevOps organizations and projects. When you configure an AI provider, it summarizes sprints, explains pull requests and diagnoses build failures.
+
+- **Multi-org by design.** Each organization is added once with its own PAT; the API scopes every request by `X-Organization-ID` and project.
+- **AI with a fallback path.** OpenAI, Groq and Google Gemini sit behind one interface, with free-model fallback routing, so analysis keeps working when one provider is rate-limited.
+- **Events and polling.** Azure DevOps service hooks deliver events in real time; configurable polling covers anything a webhook misses. Both feed in-process monitor, analyze and execute agents.
+- **Reports.** Activity reports export to PDF through Puppeteer and Chromium inside the Docker image.
+
+## Key decisions
+
+**PATs never reach the browser.** The server encrypts each organization's PAT at rest with a 64-hex-character key and masks it in every API response. The SPA only ever holds a session token.
+
+**Read-only by default.** Argus asks for exactly five read scopes (Work Items, Build, Code, Release, Project and Team). It never creates work items, queues builds or posts comments, so a leaked token can't change anything.
+
+**One process in production.** The built SPA is served from the same Express process, so the browser talks to a same-origin `/api` with no CORS surface.
+
+## Delivery
+
+A multi-stage Dockerfile (Node 22 plus Chromium for PDFs) with a health-checked `GET /api/health`. GitHub Actions workflows build and deploy separate staging and production slots to Azure App Service, and Azure DevOps pipelines cover zip deploys and container builds to ACR.

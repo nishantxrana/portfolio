@@ -1,0 +1,56 @@
+---
+title: ADO MCP Gateway
+slug: ado-mcp-gateway
+summary: Multi-tenant MCP server that gives Microsoft Copilot Studio agents read-only, policy-enforced access to many Azure DevOps organizations from a single App Service deployment, with credentials in Key Vault.
+role: Solo engineer · architecture, security, delivery
+period: '2026'
+order: 2
+status: open-source
+stack: [TypeScript, Express 5, MCP SDK, Azure App Service, Azure Key Vault, Managed Identity, Copilot Studio, Vitest]
+highlights:
+  - Default-deny tool policy; only reviewed tools and actions are reachable, even after upstream upgrades
+  - Every tool call spawns an isolated child process holding only that organization's credentials
+  - Uniform 401s with constant-time comparison and failed-auth throttling before the key check
+stat: { value: '1→N', label: 'deployment to orgs' }
+links:
+  github: https://github.com/nishantxrana/AzureMcpGateway
+updated: 2026-11-10
+architecture:
+  nodes:
+    - { id: agent, label: Copilot Studio, sub: agent per org, col: 0, row: 1, kind: client }
+    - { id: gw, label: Gateway, sub: Express 5 · stateless, col: 1, row: 1 }
+    - { id: policy, label: Tool policy, sub: default-deny, col: 1, row: 0, kind: security }
+    - { id: kv, label: Key Vault, sub: managed identity, col: 1, row: 2, kind: security }
+    - { id: child, label: ADO MCP child, sub: spawned per call, col: 2, row: 1 }
+    - { id: ado, label: Azure DevOps, sub: dev.azure.com/org, col: 3, row: 1, kind: external }
+  edges:
+    - { from: agent, to: gw, label: POST /mcp/alias }
+    - { from: gw, to: policy }
+    - { from: gw, to: kv }
+    - { from: gw, to: child, label: stdio }
+    - { from: child, to: ado, label: HTTPS }
+---
+
+## The problem
+
+Copilot Studio agents are far more useful when they can read Azure DevOps: work items, repositories, pipelines, wikis. But wiring each agent straight to the upstream ADO MCP server hands it the full, write-capable tool surface and a raw credential. Doing that safely across many client organizations multiplies the risk.
+
+## What I built
+
+One gateway instance fronts every organization. Each org gets its own alias (`/mcp/<alias>`), API keys, ADO credentials (PAT or Entra service principal), allowed domains and rate limits, all defined in a Zod-validated registry. Nothing about one organization is ever visible on another's request path.
+
+## Key decisions
+
+**Default-deny over default-allow.** Only tools and *actions* explicitly listed in the policy file are reachable. Anything new that appears after an `@azure-devops/mcp` upgrade is rejected until someone reviews it, and actions that match mutation verbs are refused outright.
+
+**Spawn-per-call isolation.** Each `tools/call` runs in a fresh child process whose environment contains only that organization's credentials, behind a concurrency pool and a hard timeout. A crash or a leak can't cross tenants.
+
+**Auth that leaks nothing.** An unknown alias, a missing key and a wrong key all return the same 401 body. Keys are compared as SHA-256 digests with `timingSafeEqual`, including a dummy comparison for unknown aliases, and failed attempts are throttled per alias and IP *before* the key check.
+
+**Key Vault in production, by force.** Secrets resolve through a pluggable provider: Key Vault with managed identity (5-minute cache) is mandatory in production, and the environment-variable provider refuses to start outside development and test.
+
+**Shaped responses.** Results are stripped of ADO noise (`_links`, avatars, plan internals), keep the `UNTRUSTED` envelope that marks model-facing text, and are size-capped before they reach the agent.
+
+## Delivery
+
+A Vitest unit and integration suite, plus verification scripts that check live tool drift, secret leakage, auth and throttle behaviour, and Azure readiness before every deploy to App Service.
