@@ -23,5 +23,5 @@ paths:
   - Sanitize must run before anything adds attributes.
   - dev.to liquid tags become plain links, and `<script>`/`<style>`/`<iframe>` are stripped from the Markdown twin.
   - The HTML is injected with `dangerouslySetInnerHTML` only because it is sanitized.
-- **Fixture.** `lib/devto-fixture.ts` serves 25 sample posts in `next dev` without a username, and when `DEVTO_FIXTURE=1` (tests/CI). It must never be enabled in a production deploy. Sample posts are `noindex` and badged "sample".
+- **Fixture.** `lib/devto-fixture.ts` serves 25 sample posts in `next dev` without a username, and when `DEVTO_FIXTURE=1` (test builds). It must never be enabled in a production deploy. Sample posts are `noindex` and badged "sample".
 - **Refresh.** Posts appear within 24h automatically. `/api/revalidate?key=$REVALIDATE_KEY` forces it; the route returns 404 when the key isn't set.

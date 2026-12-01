@@ -32,7 +32,7 @@ npm test           # Playwright: pages, agent endpoints, MCP, writing, mobile, r
 npm run check:live -- https://nishantxrana.com   # after a deploy: checks the live site through Cloudflare
 ```
 
-- **Tests** run against the last build, so build with `DEVTO_FIXTURE=1` first. A build without it still passes, but skips the writing tests. The GitLab pipeline is paused (see [Deploy](#deploy-vercel--cloudflare)), so run these checks locally before pushing.
+- **Tests** run against the last build, so build with `DEVTO_FIXTURE=1` first. A build without it still passes, but skips the writing tests. There's no CI pipeline (only Vercel's build runs on push), so run these checks locally before pushing.
 - **Sample posts:** without `DEVTO_USERNAME` in `.env`, `npm run dev` shows 25 badged sample posts (`lib/devto-fixture.ts`). Set the variable in `.env` to see your real dev.to posts locally.
 - **On your phone:** run `npm run dev`, then open `http://<your-PC-LAN-IP>:3000` on the same Wi-Fi. The dev server prints the address as "Network". Private LAN addresses are allowed in `next.config.ts` (`allowedDevOrigins`); without that, the page's scripts are blocked and nothing is clickable.
 - **Windows (Git Bash):** if `npm` isn't found, run `export PATH="/c/Program Files/nodejs:$PATH"`. If tests hit stale pages, an old `next start` is still holding port 3100. Stop it first.
@@ -60,7 +60,7 @@ All optional. Copy `env.example` to `.env` for local use, or set them in Vercel.
 | `SITE_SHOW_PROJECTS`, `SITE_SHOW_EXPERIENCE`, `SITE_SHOW_SKILLS`, `SITE_SHOW_CREDENTIALS` | `"false"` hides that home-page section |
 | `DEVTO_USERNAME` | dev.to user whose published articles appear under `/writing`; empty = Writing off |
 | `REVALIDATE_KEY` | Enables `/api/revalidate?key=…` (instant refresh); empty = the route returns 404 |
-| `DEVTO_FIXTURE` | `"1"` = sample posts. **Tests/CI only.** |
+| `DEVTO_FIXTURE` | `"1"` = sample posts. **Local test builds only.** |
 
 Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_SHOW_*`, …) still work.
 
@@ -146,10 +146,7 @@ To fix an older post, edit it on dev.to, add the canonical URL as above, and sav
 ## Deploy (Vercel + Cloudflare)
 
 - **Vercel**, zero config. `next.config.ts` injects the git SHA/branch/build time shown in the footer's deploy card.
-- **Only Vercel's own build runs on push.** The GitLab pipeline (`.gitlab-ci.yml`: lint, types, build with sample posts, Playwright) is kept but **paused**.
-  - **Run it once:** GitLab → Build → Pipelines → **Run pipeline**, with variable `RUN_GITLAB_CI` = `1`.
-  - **Turn automatic runs back on:** delete the `workflow:` block at the top of `.gitlab-ci.yml`.
-  - **Meanwhile:** Vercel's build still fails a deploy if any page can't prerender, but lint and tests only run when you run them locally.
+- **Only Vercel's own build runs on push**; there's no separate CI pipeline. Vercel's build fails a deploy if any page can't prerender, but lint, type-check and the Playwright suite only run when you run them locally (see [Run it locally](#run-it-locally)).
 - **DNS is on Cloudflare**, proxied in front of Vercel. That works as is because Cloudflare doesn't cache the HTML, and the writing cache lives in Vercel, so there's nothing to purge in Cloudflare. In the Cloudflare dashboard:
   - **Keep** SSL/TLS mode at **Full (strict)**.
   - **Don't turn on:** Cache Everything for HTML, Rocket Loader, Email Address Obfuscation, managed robots.txt / "Block AI bots", or Bot Fight Mode / challenges on `/api/mcp`. Each one breaks the page scripts, the Markdown versions or agent access (details in `.claude/rules/deploy-cloudflare.md`).

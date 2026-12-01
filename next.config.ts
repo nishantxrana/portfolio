@@ -78,7 +78,7 @@ const nextConfig: NextConfig = {
     SITE_SHOW_CREDENTIALS: pick('SITE_SHOW_CREDENTIALS', 'VITE_SHOW_CERTIFICATIONS'),
     // Writing: dev.to username whose published articles appear under /writing (empty = off).
     DEVTO_USERNAME: pick('DEVTO_USERNAME'),
-    // "1" = use the sample articles in lib/devto-fixture.ts (tests/CI). Never set in production.
+    // "1" = use the sample articles in lib/devto-fixture.ts (test builds). Never set in production.
     DEVTO_FIXTURE: pick('DEVTO_FIXTURE'),
     BUILD_SHA: gitSha(),
     BUILD_BRANCH: gitBranch(),
