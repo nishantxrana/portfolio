@@ -1,0 +1,30 @@
+# Quality gate for every push and merge request: lint, types, build, end-to-end tests.
+image: mcr.microsoft.com/playwright:v1.65.1-noble
+
+variables:
+  NEXT_TELEMETRY_DISABLED: '1'
+  npm_config_cache: '$CI_PROJECT_DIR/.npm'
+
+cache:
+  key:
+    files: [package-lock.json]
+  paths: [.npm/, .next/cache/]
+
+stages: [verify]
+
+verify:
+  stage: verify
+  script:
+    - npm ci
+    - npm run content # generate .velite types before lint and type-check
+    - npm run lint
+    - npm run type-check
+    - npm run build
+    - npx playwright test
+  artifacts:
+    when: on_failure
+    paths: [playwright-report/, test-results/]
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH

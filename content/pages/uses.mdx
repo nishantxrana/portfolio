@@ -1,0 +1,34 @@
+---
+title: Uses
+slug: uses
+summary: The platforms, tools and stack I use to build and run infrastructure, and to build this site.
+updated: 2026-12-01
+---
+
+## Cloud & platform
+
+- **Microsoft Azure**: AKS, App Service, Function Apps, Application Gateway, Key Vault, Azure SQL, Storage
+- **Kubernetes + Helm** for workloads; **Terraform** for everything underneath
+- **Docker** for every service, from local development to production
+
+## Delivery
+
+- **Azure DevOps** YAML pipelines, Repos and Artifacts; **GitHub Actions**; **GitLab CI/CD**; **Jenkins**
+- Release strategy: versioned Helm charts, health-checked rollouts, one-command rollbacks
+
+## Observability
+
+- **Azure Monitor** and **Application Insights** for platform telemetry
+- **Prometheus** and **Grafana** for cluster and service metrics
+
+## AI
+
+- **Azure OpenAI** and **Azure AI Foundry**; RAG with vector embeddings
+- **Model Context Protocol** servers to connect agents to real systems
+
+## This site
+
+- **Next.js** (App Router, statically prerendered) with **React** and **TypeScript**
+- **Tailwind CSS**, **Motion**, and components adapted from **Motion Primitives** and **Watermelon UI**
+- Content in **MDX**, published as HTML, Markdown, JSON Resume and an MCP endpoint
+- Hosted on **Vercel**

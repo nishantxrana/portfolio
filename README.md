@@ -1,182 +1,51 @@
-# Portfolio
+# nishantxrana.com — v3
 
-A modern, minimal, and recruiter-focused portfolio website built with React, TypeScript, Vite, and Tailwind CSS.
+Personal site of Nishant Rana, DevOps & Cloud engineer. Statically prerendered, designed like a technical drawing, and built to be read by people **and** AI agents.
 
-## Features
+- **Next.js 16** (App Router, Cache Components, every page prerendered), React 19, TypeScript strict
+- **Tailwind CSS v4** with OKLCH design tokens (dark-first, light theme, view-transition theme switch)
+- **Motion** + Lenis; CSS scroll-driven reveals (no JS needed to see content)
+- Components adapted from **Motion Primitives** and **Watermelon UI** (credited in source)
+- Content in **MDX** via Velite, one source of truth for every output format
 
-- **TypeScript** - Full type safety throughout
-- **Environment-Driven Content** - All personal data controlled via environment variables
-- **Modern Architecture** - Clean separation of concerns with organized folder structure
-- **Dark Theme** - Premium dark-first design with subtle gradients
-- **Responsive** - Mobile-first, fully responsive design
-- **Performance** - Optimized build with lazy loading ready
-- **Accessibility** - Semantic HTML and ARIA labels
-
-## Tech Stack
-
-- React 18
-- TypeScript
-- Vite 6
-- Tailwind CSS 3
-- ESLint + Prettier
-
-## Project Structure
-
-```
-src/
-├── components/
-│   ├── ui/           # Reusable UI components (Button, Card, Badge, Icon)
-│   └── layout/       # Layout components (Container, Section, Header, Footer)
-├── sections/         # Page sections (Hero, Experience, Projects, Skills, etc.)
-├── config/
-│   ├── env.ts        # Environment variable validation
-│   └── site.ts       # Site configuration
-├── data/             # Structured content data
-│   ├── experience.ts
-│   ├── projects.ts
-│   ├── skills.ts
-│   └── education.ts
-├── types/            # TypeScript interfaces
-├── styles/           # Global CSS
-├── App.tsx           # Main app component
-└── main.tsx          # Entry point
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- npm or pnpm
-
-### Installation
+## Run it
 
 ```bash
-# Clone the repository
-git clone https://github.com/nishantxrana/portfolio.git
-cd portfolio
-
-# Install dependencies
 npm install
-
-# Copy environment variables
-cp env.example .env
-
-# Start development server
-npm run dev
+npm run dev        # http://localhost:3000 (Velite rebuilds content on change)
+npm run build      # production build; every page must prerender
+npm test           # Playwright: pages, agent endpoints, MCP, responsive, axe a11y
+npm run lint && npm run type-check
 ```
 
-### Build for Production
+## Where things live
 
-```bash
-npm run build
-npm run preview  # Preview the build
-```
+| Path | What |
+| --- | --- |
+| `content/site.ts` | Identity, links, availability (edit this first); any field can be overridden from `.env`, see `env.example` |
+| `content/resume.ts` | Experience, skills, education, certifications, hero metrics |
+| `content/projects/*.mdx` | Case studies (frontmatter includes the architecture diagram as nodes/edges) |
+| `content/writing/*.mdx` | Posts (`draft: true` hides a post in production) |
+| `content/pages/{now,uses}.mdx` | /now and /uses |
+| `app/` | Routes, OG images, `llms.txt`, `robots.txt`, `rss.xml`, `resume.{json,pdf}`, `api/mcp` |
+| `components/fx/` | Cluster canvas, kubectl panel, terminal, architecture diagram |
+| `components/sections/` | Home page sections and project card |
+| `lib/markdown.ts` | Markdown twins for every page |
+| `proxy.ts` | `Accept: text/markdown` and `.md` negotiation |
 
-## Environment Variables
+## Built for agents
 
-Create a `.env` file in the root directory with these variables:
+| Surface | URL |
+| --- | --- |
+| Markdown twin of any page | append `.md` (e.g. `/projects/argus.md`, `/index.md`) or send `Accept: text/markdown` |
+| Index / full dump | `/llms.txt`, `/llms-full.txt` |
+| Machine-readable résumé | `/resume.json` (JSON Resume), `/resume.pdf` |
+| MCP server (read-only) | `/api/mcp` — `claude mcp add --transport http nishant https://nishantxrana.com/api/mcp` |
+| Structured data | JSON-LD `ProfilePage` + `Person` (credentials, skills), `SoftwareSourceCode`, `BlogPosting`, breadcrumbs |
+| Crawl policy | `/robots.txt` with Content-Signal `search=yes, ai-input=yes, ai-train=no`; `/sitemap.xml` |
 
-```env
-# Personal Information
-VITE_NAME="Your Name"
-VITE_TITLE="Your Title"
-VITE_SUBTITLE="Your Subtitle"
-VITE_EMAIL="your@email.com"
-VITE_PHONE="+1234567890"
-VITE_LOCATION="City, Country"
+## Deploy
 
-# Social Links
-VITE_GITHUB_URL="https://github.com/username"
-VITE_LINKEDIN_URL="https://linkedin.com/in/username"
-VITE_TWITTER_URL=""
+Vercel, zero config. `next.config.ts` injects the git SHA/branch/build time shown in the footer's deploy card. CI (`.gitlab-ci.yml`) runs lint, types, build and the Playwright suite.
 
-# Resume
-VITE_RESUME_URL="https://drive.google.com/..."
-
-# Section Visibility (true/false)
-VITE_SHOW_EXPERIENCE="true"
-VITE_SHOW_PROJECTS="true"
-VITE_SHOW_SKILLS="true"
-VITE_SHOW_EDUCATION="true"
-VITE_SHOW_CERTIFICATIONS="true"
-
-# Analytics (optional)
-VITE_CLARITY_ID=""
-VITE_GA_ID=""
-```
-
-## Updating Content
-
-### Personal Information
-Update via environment variables or edit `src/config/site.ts`
-
-### Experience, Projects, Skills, Education
-Edit the corresponding files in `src/data/`:
-- `experience.ts` - Work history
-- `projects.ts` - Portfolio projects
-- `skills.ts` - Technical skills
-- `education.ts` - Education & certifications
-
-### Adding New Sections
-1. Create component in `src/sections/`
-2. Export from `src/sections/index.ts`
-3. Add to `src/App.tsx`
-4. Optionally add visibility toggle in `env.ts`
-
-## Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run preview` | Preview production build |
-| `npm run lint` | Run ESLint |
-| `npm run lint:fix` | Fix ESLint errors |
-| `npm run format` | Format with Prettier |
-| `npm run type-check` | Check TypeScript types |
-
-## CI/CD Integration
-
-This portfolio is designed for easy CI/CD integration:
-
-1. **Environment Variables**: All personal content can be injected at build time
-2. **Section Toggles**: Enable/disable sections via env vars
-3. **No Code Changes**: Update content without touching source code
-
-Example GitHub Actions workflow:
-
-```yaml
-env:
-  VITE_NAME: ${{ vars.PORTFOLIO_NAME }}
-  VITE_EMAIL: ${{ vars.PORTFOLIO_EMAIL }}
-  # ... other variables
-```
-
-## Customization
-
-### Colors
-Edit CSS custom properties in `src/styles/index.css`:
-
-```css
-:root {
-  --background: 0 0% 4%;
-  --foreground: 0 0% 95%;
-  --accent: 160 84% 39%;  /* Emerald accent */
-  /* ... */
-}
-```
-
-### Typography
-Fonts are loaded from Google Fonts in `index.html`. Update `tailwind.config.ts` for font stack.
-
-### Components
-All UI components are in `src/components/ui/` - easily extendable and customizable.
-
-## License
-
-MIT License - feel free to use this template for your own portfolio.
-
-## Author
-
-Nishant Rana - [GitHub](https://github.com/nishantxrana) | [LinkedIn](https://linkedin.com/in/nishantxrana)
+Previous versions: `main-classic` (v1) and `main` at `8747437` (v2, Vite SPA).
