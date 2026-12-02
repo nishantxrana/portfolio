@@ -17,7 +17,7 @@ export async function GET() {
     '## Profile',
     '',
     `- [Overview](${abs('/index.md')}): summary, highlights, experience, skills, certifications and contact`,
-    `- [Résumé](${abs('/resume.md')}): one-page résumé; also as [PDF](${abs('/resume.pdf')}) and [JSON Resume](${abs('/resume.json')})`,
+    `- [Résumé](${abs('/resume.md')}): one-page résumé; also as ${site.resumeUrl ? `[PDF](${site.resumeUrl}) and ` : ''}[JSON Resume](${abs('/resume.json')})`,
     `- [Now](${abs('/now.md')}): what I'm currently focused on`,
     `- [Uses](${abs('/uses.md')}): tools and platforms I use`,
     '',

@@ -48,6 +48,6 @@ Fourteen focused tools that run entirely in the browser: search a key across eve
 
 **A proxy that only allows what the app uses.** Azure DevOps sends no CORS headers, so requests go through same-origin paths. Edge middleware forwards `GET` and `PUT`, allows `POST`, `PATCH` and `DELETE` only for the exact endpoints the app calls, and rejects any request without `Sec-Fetch-Site: same-origin`.
 
-**Secrets are never silently lost.** Azure DevOps can't return secret values, so every export keeps *secret*, *empty* and *not set* distinct, and CSV re-imports skip secret rows so a round trip never wipes a real secret.
+**Secrets are never silently lost.** Azure DevOps can't return secret values, so every export keeps _secret_, _empty_ and _not set_ distinct, and CSV re-imports skip secret rows so a round trip never wipes a real secret.
 
 **Hardened by default.** A strict Content-Security-Policy (`connect-src 'self'`, hashed inline script), `frame-ancestors 'none'`, HSTS and a locked-down Permissions-Policy, with tests that fail if the inline-script hash drifts.

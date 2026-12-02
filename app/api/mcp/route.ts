@@ -151,7 +151,8 @@ const handler = createMcpHandler(
         }
         for (const p of await getPosts()) {
           const hay = `${p.title}\n${p.summary}\n${p.tags.join(' ')}`.toLowerCase()
-          if (hay.includes(q)) hits.push(`- ${site.url}${p.url} (article, ${p.date.slice(0, 10)}): ${p.title} — ${p.summary}`)
+          if (hay.includes(q))
+            hits.push(`- ${site.url}${p.url} (article, ${p.date.slice(0, 10)}): ${p.title} — ${p.summary}`)
         }
         const facts = [
           skillCategories.some((c) => c.skills.some((s) => s.toLowerCase().includes(q))) ? `Listed as a skill.` : '',

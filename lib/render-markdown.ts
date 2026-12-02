@@ -20,25 +20,31 @@ export type RenderedMarkdown = { html: string; toc: TocItem[]; wordCount: number
  * well. Fenced code blocks are left untouched.
  */
 export function cleanDevtoMarkdown(md: string): string {
-  return md
-    .replace(/\r\n/g, '\n')
-    // Posts written in dev.to's classic editor keep their Jekyll-style front matter in the body.
-    .replace(/^﻿?\s*---\n[\s\S]*?\n---[ \t]*(\n|$)/, '')
-    .split(/(^```[\s\S]*?^```)/m)
-    .map((chunk, i) =>
-      i % 2 === 1
-        ? chunk
-        : chunk
-            .replace(/\{%\s*(\w+)\s+([^%]*?)\s*%\}/g, liquidToLink)
-            // Active content never reaches the twin either (the HTML is sanitized separately).
-            .replace(/<(script|style|iframe)\b[\s\S]*?<\/\1\s*>/gi, ''),
-    )
-    .join('')
-    .trim()
+  return (
+    md
+      .replace(/\r\n/g, '\n')
+      // Posts written in dev.to's classic editor keep their Jekyll-style front matter in the body.
+      .replace(/^﻿?\s*---\n[\s\S]*?\n---[ \t]*(\n|$)/, '')
+      .split(/(^```[\s\S]*?^```)/m)
+      .map((chunk, i) =>
+        i % 2 === 1
+          ? chunk
+          : chunk
+              .replace(/\{%\s*(\w+)\s+([^%]*?)\s*%\}/g, liquidToLink)
+              // Active content never reaches the twin either (the HTML is sanitized separately).
+              .replace(/<(script|style|iframe)\b[\s\S]*?<\/\1\s*>/gi, ''),
+      )
+      .join('')
+      .trim()
+  )
 }
 
 function liquidToLink(_: string, tag: string, rawArgs: string): string {
-  const arg = rawArgs.trim().replace(/^["']|["']$/g, '').split(/\s+/)[0] ?? ''
+  const arg =
+    rawArgs
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .split(/\s+/)[0] ?? ''
   if (!arg) return ''
   if (/^https?:\/\//.test(arg)) return `<${arg}>`
   switch (tag.toLowerCase()) {

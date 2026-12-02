@@ -57,12 +57,13 @@ All optional. Copy `env.example` to `.env` for local use, or set them in Vercel.
 | `SITE_EMAIL`, `SITE_LOCATION` | Contact email; location as `"State/City, Country"` |
 | `SITE_AVAILABILITY` | When set (e.g. `"Open to new roles"`), shows a badge in the hero |
 | `SITE_GITHUB_URL`, `SITE_LINKEDIN_URL`, `SITE_X_URL` | Social links |
+| `SITE_RESUME_URL` | Your résumé PDF (e.g. a Google Drive "Anyone with the link" URL). The only source of the PDF; the site never generates one. Empty = the résumé buttons are shown but disabled |
 | `SITE_SHOW_PROJECTS`, `SITE_SHOW_EXPERIENCE`, `SITE_SHOW_SKILLS`, `SITE_SHOW_CREDENTIALS` | `"false"` hides that home-page section |
 | `DEVTO_USERNAME` | dev.to user whose published articles appear under `/writing`; empty = Writing off |
 | `REVALIDATE_KEY` | Enables `/api/revalidate?key=…` (instant refresh); empty = the route returns 404 |
 | `DEVTO_FIXTURE` | `"1"` = sample posts. **Local test builds only.** |
 
-Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_SHOW_*`, …) still work.
+Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_RESUME_URL`, `VITE_SHOW_*`, …) still work.
 
 ## Everyday tasks
 
@@ -70,7 +71,7 @@ Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_SHOW_*`, �
 | --- | --- |
 | Publish an article | Write it on dev.to (see [Writing](#writing-devto)). No commit, no deploy. |
 | Change name, role, links, availability | Change the env var in Vercel and redeploy, or edit `content/site.ts` and push |
-| Update experience, skills, certifications | Edit `content/resume.ts`. The résumé page, PDF, JSON, Markdown and MCP all update from it |
+| Update your résumé | Update the PDF first (it's the original), then point `SITE_RESUME_URL` at it if the link changed (a Drive file updated in place keeps its link). Then mirror the changes in `content/resume.ts`, which feeds the résumé page, JSON, Markdown and MCP |
 | Add a project | Add `content/projects/<slug>.mdx` (copy an existing one for the frontmatter) and add `/projects/<slug>` to the `pages` list in `tests/site.spec.ts`. `featured: true` puts it on the home page (max 4, ordered by `order`); `/projects` shows all, with a stack filter once there are 7+ |
 | Update /now or /uses | Edit `content/pages/now.mdx` or `uses.mdx` and bump `updated` |
 | Replace the social preview image | Swap `app/opengraph-image.png` (1200×630) and update `app/opengraph-image.alt.txt` |
@@ -124,7 +125,7 @@ To fix an older post, edit it on dev.to, add the canonical URL as above, and sav
 | `content/projects/*.mdx` | Case studies (frontmatter includes the architecture diagram as nodes/edges) |
 | `content/pages/{now,uses}.mdx` | /now and /uses |
 | `lib/devto.ts` | Writing: dev.to fetch + 24h cache; `lib/render-markdown.ts` renders and sanitizes; `lib/devto-fixture.ts` sample posts |
-| `app/` | Routes, OG images, `llms.txt`, `robots.txt`, `rss.xml`, `resume.{json,pdf}`, `api/mcp`, `api/revalidate` |
+| `app/` | Routes, OG images, `llms.txt`, `robots.txt`, `rss.xml`, `resume.json`, `api/mcp`, `api/revalidate` |
 | `components/fx/` | Cluster canvas, kubectl panel, terminal, architecture diagram |
 | `components/sections/` | Home page sections, project card, writing list |
 | `lib/markdown.ts` | Markdown versions of every page |
@@ -138,7 +139,7 @@ To fix an older post, edit it on dev.to, add the canonical URL as above, and sav
 | --- | --- |
 | Markdown version of any page | append `.md` (e.g. `/projects/argus.md`, `/index.md`) or send `Accept: text/markdown` |
 | Index / full dump | `/llms.txt`, `/llms-full.txt` |
-| Machine-readable résumé | `/resume.json` (JSON Resume), `/resume.pdf` |
+| Machine-readable résumé | `/resume.json` (JSON Resume); the PDF link (`SITE_RESUME_URL`) is listed in `llms.txt` when set |
 | MCP server (read-only) | `/api/mcp` (tools: `get_profile`, `list_projects`, `get_project`, `list_posts`, `get_post`, `get_resume`, `search_content`) — `claude mcp add --transport http nishant https://nishantxrana.com/api/mcp` |
 | Structured data | JSON-LD `ProfilePage` + `Person` (credentials, skills), `SoftwareSourceCode`, `BlogPosting`, breadcrumbs |
 | Crawl policy | `/robots.txt` with Content-Signal `search=yes, ai-input=yes, ai-train=no`; `/sitemap.xml` |

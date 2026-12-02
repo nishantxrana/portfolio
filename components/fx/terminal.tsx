@@ -231,8 +231,12 @@ export function Terminal({ projects }: { projects: TermProject[] }) {
         break
       case 'resume':
       case 'open':
-        window.open('/resume.pdf', '_blank')
-        push(<span className="text-accent">opening resume.pdf…</span>)
+        if (site.resumeUrl) {
+          window.open(site.resumeUrl, '_blank', 'noopener')
+          push(<span className="text-accent">opening resume.pdf…</span>)
+        } else {
+          push(<span className="text-subtle">resume.pdf isn&apos;t available right now. Try: cd /resume</span>)
+        }
         break
       case 'curl':
         if (/markdown/i.test(cmd)) {

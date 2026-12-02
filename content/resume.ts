@@ -165,7 +165,16 @@ export const skillCategories: SkillCategory[] = [
     name: 'AI & Web',
     description: 'AI platforms and application stack',
     accent: 'cyan',
-    skills: ['Azure OpenAI', 'Azure AI Foundry', 'RAG', 'Vector Embeddings', '.NET', 'Node.js', 'React.js', 'REST APIs'],
+    skills: [
+      'Azure OpenAI',
+      'Azure AI Foundry',
+      'RAG',
+      'Vector Embeddings',
+      '.NET',
+      'Node.js',
+      'React.js',
+      'REST APIs',
+    ],
   },
 ]
 

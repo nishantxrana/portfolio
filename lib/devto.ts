@@ -15,8 +15,7 @@ const API = 'https://dev.to/api'
 const UA = 'nishantxrana.com portfolio (+https://nishantxrana.com)'
 
 const username = process.env.DEVTO_USERNAME?.trim() ?? ''
-export const usingFixture =
-  process.env.DEVTO_FIXTURE === '1' || (!username && process.env.NODE_ENV === 'development')
+export const usingFixture = process.env.DEVTO_FIXTURE === '1' || (!username && process.env.NODE_ENV === 'development')
 export const writingSource = usingFixture ? 'fixture' : username ? 'devto' : 'none'
 
 /** Fields we use from GET /api/articles (list) and GET /api/articles/{id}. */
@@ -94,7 +93,11 @@ function toPost(a: DevtoArticle): Post {
   const slug = ownSlug ?? a.slug
   const tags = Array.isArray(a.tag_list)
     ? a.tag_list
-    : (a.tags ?? a.tag_list.split(',').map((t) => t.trim()).filter(Boolean))
+    : (a.tags ??
+      a.tag_list
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean))
   return {
     id: a.id,
     slug,
@@ -137,7 +140,7 @@ export async function getPosts(): Promise<Post[]> {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((p) => {
       // Two posts can't share a URL: suffix the dev.to id on a clash.
-      if (!seen.has(p.slug)) return seen.add(p.slug), p
+      if (!seen.has(p.slug)) return (seen.add(p.slug), p)
       const slug = `${p.slug}-${p.id}`
       seen.add(slug)
       return { ...p, slug, url: `/writing/${slug}` }

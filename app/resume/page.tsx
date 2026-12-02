@@ -16,7 +16,11 @@ export const metadata: Metadata = {
   description: `Résumé of ${site.name}, ${site.role}. ${site.description}`,
   alternates: {
     canonical: '/resume',
-    types: { 'text/markdown': '/resume.md', 'application/json': '/resume.json', 'application/pdf': '/resume.pdf' },
+    types: {
+      'text/markdown': '/resume.md',
+      'application/json': '/resume.json',
+      ...(site.resumeUrl ? { 'application/pdf': site.resumeUrl } : {}),
+    },
   },
 }
 
@@ -37,16 +41,28 @@ export default function ResumePage() {
         className="print:hidden"
         path={[{ label: 'resume', href: '/resume' }]}
         title="Résumé"
-        lede="The one-page version of everything on this site. Same data as the PDF and the JSON."
+        lede="The one-page version of everything on this site. The PDF is the original; this page and the JSON follow it."
         meta={
           <div className="flex flex-wrap gap-3">
-            <a
-              href="/resume.pdf"
-              download="Nishant-Rana-Resume.pdf"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background"
-            >
-              <FileDown className="size-4" /> Download PDF
-            </a>
+            {site.resumeUrl ? (
+              <a
+                href={site.resumeUrl}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background"
+              >
+                <FileDown className="size-4" /> Résumé PDF
+              </a>
+            ) : (
+              <span
+                role="link"
+                aria-disabled="true"
+                title="The PDF isn't available right now"
+                className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background opacity-40"
+              >
+                <FileDown className="size-4" /> Résumé PDF
+              </span>
+            )}
             <a
               href="/resume.json"
               className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-sm font-medium hover:border-line-strong"

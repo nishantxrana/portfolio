@@ -62,7 +62,11 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
   return (
     <nav aria-label="Writing pages" className="mt-16 flex flex-wrap items-center justify-between gap-4">
       {page > 1 ? (
-        <Link href={writingPagePath(page - 1)} rel="prev" className={`${link} border border-line hover:text-foreground`}>
+        <Link
+          href={writingPagePath(page - 1)}
+          rel="prev"
+          className={`${link} border border-line hover:text-foreground`}
+        >
           ← Newer
         </Link>
       ) : (
@@ -83,7 +87,11 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
         ))}
       </ol>
       {page < pageCount ? (
-        <Link href={writingPagePath(page + 1)} rel="next" className={`${link} border border-line hover:text-foreground`}>
+        <Link
+          href={writingPagePath(page + 1)}
+          rel="next"
+          className={`${link} border border-line hover:text-foreground`}
+        >
           Older →
         </Link>
       ) : (

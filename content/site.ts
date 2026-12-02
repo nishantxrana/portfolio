@@ -15,6 +15,7 @@ const env = {
   github: process.env.SITE_GITHUB_URL,
   linkedin: process.env.SITE_LINKEDIN_URL,
   x: process.env.SITE_X_URL,
+  resumeUrl: process.env.SITE_RESUME_URL,
   showExperience: process.env.SITE_SHOW_EXPERIENCE,
   showProjects: process.env.SITE_SHOW_PROJECTS,
   showSkills: process.env.SITE_SHOW_SKILLS,
@@ -48,6 +49,11 @@ export const site = {
   location: { city, country, countryCode: 'IN', timeZone: 'Asia/Kolkata' },
   /** Empty string hides the availability badge everywhere. */
   availability: or(env.availability, ''),
+  /**
+   * Résumé PDF, from SITE_RESUME_URL only (the PDF is the source; the site follows it). Empty when
+   * unset or not an http(s) URL: résumé buttons then render disabled and feeds omit the link.
+   */
+  resumeUrl: /^https?:\/\//i.test(env.resumeUrl?.trim() ?? '') ? env.resumeUrl!.trim() : '',
   worksFor: { name: 'Grazitti Interactive', url: 'https://www.grazitti.com' },
   social: {
     github: or(env.github, 'https://github.com/nishantxrana'),

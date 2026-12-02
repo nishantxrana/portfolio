@@ -72,6 +72,9 @@ const nextConfig: NextConfig = {
     SITE_GITHUB_URL: pick('SITE_GITHUB_URL', 'VITE_GITHUB_URL'),
     SITE_LINKEDIN_URL: pick('SITE_LINKEDIN_URL', 'VITE_LINKEDIN_URL'),
     SITE_X_URL: pick('SITE_X_URL', 'VITE_TWITTER_URL'),
+    // Résumé PDF link (e.g. a Google Drive share URL). The only source of the PDF; empty = the
+    // résumé buttons show as unavailable.
+    SITE_RESUME_URL: pick('SITE_RESUME_URL', 'VITE_RESUME_URL'),
     SITE_SHOW_EXPERIENCE: pick('SITE_SHOW_EXPERIENCE', 'VITE_SHOW_EXPERIENCE'),
     SITE_SHOW_PROJECTS: pick('SITE_SHOW_PROJECTS', 'VITE_SHOW_PROJECTS'),
     SITE_SHOW_SKILLS: pick('SITE_SHOW_SKILLS', 'VITE_SHOW_SKILLS'),

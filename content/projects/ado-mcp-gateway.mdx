@@ -41,11 +41,11 @@ One gateway instance fronts every organization. Each org gets its own alias (`/m
 
 ## Key decisions
 
-**Default-deny over default-allow.** Only tools and *actions* explicitly listed in the policy file are reachable. Anything new that appears after an `@azure-devops/mcp` upgrade is rejected until someone reviews it, and actions that match mutation verbs are refused outright.
+**Default-deny over default-allow.** Only tools and _actions_ explicitly listed in the policy file are reachable. Anything new that appears after an `@azure-devops/mcp` upgrade is rejected until someone reviews it, and actions that match mutation verbs are refused outright.
 
 **Spawn-per-call isolation.** Each `tools/call` runs in a fresh child process whose environment contains only that organization's credentials, behind a concurrency pool and a hard timeout. A crash or a leak can't cross tenants.
 
-**Auth that leaks nothing.** An unknown alias, a missing key and a wrong key all return the same 401 body. Keys are compared as SHA-256 digests with `timingSafeEqual`, including a dummy comparison for unknown aliases, and failed attempts are throttled per alias and IP *before* the key check.
+**Auth that leaks nothing.** An unknown alias, a missing key and a wrong key all return the same 401 body. Keys are compared as SHA-256 digests with `timingSafeEqual`, including a dummy comparison for unknown aliases, and failed attempts are throttled per alias and IP _before_ the key check.
 
 **Key Vault in production, by force.** Secrets resolve through a pluggable provider: Key Vault with managed identity (5-minute cache) is mandatory in production, and the environment-variable provider refuses to start outside development and test.
 

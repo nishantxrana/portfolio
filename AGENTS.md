@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project rules
 
-- **Content is the single source of truth.** Edit `content/` (site.ts, resume.ts, project and page MDX). HTML, Markdown twins (`lib/markdown.ts`), JSON-LD (`lib/jsonld.ts`), `llms.txt`, résumé PDF/JSON and the MCP server all derive from it. When you add or reshape a content field, update every derived output that should carry it (table in `.claude/rules/content.md`).
+- **Content is the single source of truth.** Edit `content/` (site.ts, resume.ts, project and page MDX). HTML, Markdown twins (`lib/markdown.ts`), JSON-LD (`lib/jsonld.ts`), `llms.txt`, résumé JSON and the MCP server all derive from it. The résumé PDF is the exception: it's the owner's own file, linked only via `SITE_RESUME_URL`, and it is the original that `content/resume.ts` follows. When you add or reshape a content field, update every derived output that should carry it (table in `.claude/rules/content.md`).
 - **Writing comes from dev.to, never the repo.** `lib/devto.ts` fetches `DEVTO_USERNAME`'s published articles through a day-long `'use cache'`; bodies are fetched on demand. Sample posts (`lib/devto-fixture.ts`) appear only in `next dev` without a username or with `DEVTO_FIXTURE=1`. See `.claude/rules/writing.md`.
 - **Facts only.** Résumé claims and case studies must match the source (résumé, project READMEs). Never invent metrics, dates or chart data.
 - **Everything prerenders.** Pages export `ensureStatic = 'navigation'`. Don't read `cookies()`/`headers()`/`Date.now()` in server components; client-only values (clock, reduced motion) go through effects or `lib/use-hydrated.ts` to keep hydration deterministic.

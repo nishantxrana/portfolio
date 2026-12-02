@@ -162,8 +162,11 @@ export function CommandMenu({
             <CommandItem onSelect={() => run(() => (window.location.href = `mailto:${site.email}`))}>
               <Mail /> Send an email
             </CommandItem>
-            <CommandItem onSelect={() => run(() => window.open('/resume.pdf', '_blank'))}>
-              <FileDown /> Download résumé (PDF)
+            <CommandItem
+              disabled={!site.resumeUrl}
+              onSelect={() => run(() => window.open(site.resumeUrl, '_blank', 'noopener'))}
+            >
+              <FileDown /> Open résumé (PDF){!site.resumeUrl && <CommandShortcut>unavailable</CommandShortcut>}
             </CommandItem>
             <CommandItem onSelect={() => run(() => toggle())}>
               <Moon /> Toggle theme

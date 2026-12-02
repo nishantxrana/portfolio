@@ -106,7 +106,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <Link href="/writing" className="inline-flex items-center gap-2 hover:text-foreground">
             <ArrowLeft className="size-3.5" /> all writing
           </Link>
-          <a href={p.devtoUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-2 hover:text-foreground">
+          <a
+            href={p.devtoUrl}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-2 hover:text-foreground"
+          >
             comments &amp; reactions on dev.to <ArrowUpRight className="size-3.5" />
           </a>
         </div>

@@ -64,13 +64,19 @@ test.describe('agents', () => {
     expect((await request.get('/rss.xml')).headers()['content-type']).toContain('rss+xml')
   })
 
-  test('résumé JSON and PDF', async ({ request }) => {
+  test('résumé JSON, and the PDF comes only from SITE_RESUME_URL', async ({ request }) => {
     const json = await (await request.get('/resume.json')).json()
     expect(json.basics.name).toBe('Nishant Rana')
     expect(json.work.length).toBeGreaterThan(0)
-    const pdf = await request.get('/resume.pdf')
-    expect(pdf.headers()['content-type']).toBe('application/pdf')
-    expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF')
+    // The site never generates a PDF.
+    expect((await request.get('/resume.pdf')).status()).toBe(404)
+    // The button is always visible: a link to the env URL when set, otherwise disabled.
+    // (The build reads .env, this process doesn't, so accept either state.)
+    const html = await (await request.get('/resume')).text()
+    const external = /<a href="https?:\/\/[^"]+"[^>]*target="_blank"[^>]*>(?:<[^>]+>)*[^<]*Résumé PDF/.test(html)
+    const disabled = /aria-disabled="true"[^>]*>(?:<[^>]+>)*[^<]*Résumé PDF/.test(html)
+    expect(external || disabled).toBe(true)
+    expect(html).not.toContain('href="/resume.pdf"')
   })
 
   test('JSON-LD is valid and describes the person', async ({ request }) => {
@@ -204,7 +210,9 @@ test.describe('writing', () => {
   })
 
   test('post twin, feeds and MCP carry the article', async ({ request }) => {
-    const md = await (await request.get('/writing/sample-pipeline-notes', { headers: { Accept: 'text/markdown' } })).text()
+    const md = await (
+      await request.get('/writing/sample-pipeline-notes', { headers: { Accept: 'text/markdown' } })
+    ).text()
     expect(md).toMatch(/^---\ntitle: "Sample: pipeline notes"/)
     expect(md).toContain('[nishantxrana/portfolio](https://github.com/nishantxrana/portfolio)')
     expect(md).not.toContain('<script')
@@ -220,7 +228,9 @@ test.describe('writing', () => {
       })
     const list = await (await mcp('tools/call', { name: 'list_posts', arguments: { page: 2, per_page: 20 } })).text()
     expect(list).toContain('sample-note-22')
-    const post = await (await mcp('tools/call', { name: 'get_post', arguments: { slug: 'sample-agents-and-infra' } })).text()
+    const post = await (
+      await mcp('tools/call', { name: 'get_post', arguments: { slug: 'sample-agents-and-infra' } })
+    ).text()
     expect(post).toContain('Short sample body')
     // dev.to classic-editor front matter inside the body is stripped.
     expect(post).not.toContain('Sample with editor front matter')

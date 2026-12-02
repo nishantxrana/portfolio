@@ -133,7 +133,7 @@ export function homeMarkdown() {
     `- LinkedIn: ${site.social.linkedin}`,
     `- GitHub: ${site.social.github}`,
     `- X: ${site.social.x}`,
-    `- Résumé: ${abs('/resume')} (PDF: ${abs('/resume.pdf')}, JSON Resume: ${abs('/resume.json')})`,
+    `- Résumé: ${abs('/resume')} (${site.resumeUrl ? `PDF: ${site.resumeUrl}, ` : ''}JSON Resume: ${abs('/resume.json')})`,
     footer('/'),
   ].join('\n')
 }
@@ -198,9 +198,7 @@ export async function writingMarkdown(n = 1) {
     `# Writing${n > 1 ? ` — page ${n} of ${page.pageCount}` : ''}`,
     '',
     page.posts.length
-      ? page.posts
-          .map((p) => `- [${p.title}](${abs(`${p.url}.md`)}) — ${p.date.slice(0, 10)}. ${p.summary}`)
-          .join('\n')
+      ? page.posts.map((p) => `- [${p.title}](${abs(`${p.url}.md`)}) — ${p.date.slice(0, 10)}. ${p.summary}`).join('\n')
       : '_No published posts yet._',
     ...(nav.length ? ['', nav.join(' · ')] : []),
     footer(path),

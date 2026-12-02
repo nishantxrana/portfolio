@@ -19,7 +19,11 @@ export const metadata: Metadata = {
 const FILTER_MIN_PROJECTS = 7
 const FILTER_MAX_TAGS = 8
 
-const tagId = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const tagId = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
 
 /** Most-used stack items shared by at least two projects. */
 function filterTags() {
