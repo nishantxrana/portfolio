@@ -78,9 +78,7 @@ export default function ResumePage() {
           {/* Masthead */}
           <header className="flex flex-col gap-6 pb-10 md:flex-row md:items-end md:justify-between print:pb-5">
             <div>
-              <p className="text-[clamp(2rem,1.2rem+3vw,3.5rem)] leading-none font-semibold tracking-[-0.04em]">
-                {site.name}
-              </p>
+              <p className="text-article font-semibold">{site.name}</p>
               <p className="mt-3 text-lg text-muted-foreground">{site.role}</p>
             </div>
             <ul className="space-y-1 font-mono text-xs text-muted-foreground md:text-right">

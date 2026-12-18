@@ -38,6 +38,20 @@ export function WorkSection() {
           <ProjectCard key={p.slug} project={p} index={i} />
         ))}
       </div>
+      {projects.length > featuredProjects.length && (
+        <div className="mt-10 flex justify-center">
+          <Link
+            href="/projects"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 font-mono text-sm text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground"
+          >
+            {`See all ${projects.length} projects`}
+            <ArrowUpRight
+              aria-hidden
+              className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </Link>
+        </div>
+      )}
     </section>
   )
 }

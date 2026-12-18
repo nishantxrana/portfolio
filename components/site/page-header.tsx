@@ -7,6 +7,7 @@ export function PageHeader({
   title,
   lede,
   meta,
+  size = 'page',
   className,
   children,
 }: {
@@ -14,6 +15,8 @@ export function PageHeader({
   title: React.ReactNode
   lede?: React.ReactNode
   meta?: React.ReactNode
+  /** `article` for long titles (dev.to posts): one step smaller than a page title. */
+  size?: 'page' | 'article'
   className?: string
   children?: React.ReactNode
 }) {
@@ -43,7 +46,7 @@ export function PageHeader({
         </ol>
       </nav>
       <h1
-        className="rise mt-8 max-w-5xl text-headline font-semibold sm:text-[clamp(2.5rem,1rem+5vw,6rem)]"
+        className={cn('rise mt-8 max-w-4xl font-semibold', size === 'article' ? 'text-article' : 'text-headline')}
         style={{ ['--i' as string]: 1 }}
       >
         {title}

@@ -72,7 +72,7 @@ Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_RESUME_URL`
 | Publish an article | Write it on dev.to (see [Writing](#writing-devto)). No commit, no deploy. |
 | Change name, role, links, availability | Change the env var in Vercel and redeploy, or edit `content/site.ts` and push |
 | Update your résumé | Update the PDF first (it's the original), then point `SITE_RESUME_URL` at it if the link changed (a Drive file updated in place keeps its link). Then mirror the changes in `content/resume.ts`, which feeds the résumé page, JSON, Markdown and MCP |
-| Add a project | Add `content/projects/<slug>.mdx` (copy an existing one for the frontmatter) and add `/projects/<slug>` to the `pages` list in `tests/site.spec.ts`. `featured: true` puts it on the home page (max 4, ordered by `order`); `/projects` shows all, with a stack filter once there are 7+ |
+| Add a project | Add `content/projects/<slug>.mdx` (copy an existing one for the frontmatter), add it to `content/pages/now.mdx` if current, bump `lastUpdated` in `content/site.ts`, and add `/projects/<slug>` to the `pages` list in `tests/site.spec.ts`. The home page shows the first 3 `featured` projects by `order`, then "See all N projects"; `/projects` shows all, with a stack filter once there are 7+. Full checklist: `.claude/rules/content.md` |
 | Update /now or /uses | Edit `content/pages/now.mdx` or `uses.mdx` and bump `updated` |
 | Replace the social preview image | Swap `app/opengraph-image.png` (1200×630) and update `app/opengraph-image.alt.txt` |
 | Hide a home section | Set `SITE_SHOW_<SECTION>=false` |

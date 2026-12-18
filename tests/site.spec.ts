@@ -9,6 +9,7 @@ const pages = [
   '/projects/argus',
   '/projects/ado-mcp-gateway',
   '/projects/tooldock',
+  '/projects/soloship',
   '/resume',
   '/now',
   '/uses',
@@ -62,6 +63,57 @@ test.describe('agents', () => {
     expect(robots).toContain('Content-Signal: ai-train=no, search=yes, ai-input=yes')
     expect(await (await request.get('/sitemap.xml')).text()).toContain('/projects/tooldock')
     expect((await request.get('/rss.xml')).headers()['content-type']).toContain('rss+xml')
+  })
+
+  test('type sizes come from the scale in globals.css', () => {
+    // Big text must use the tokens (text-display, -headline, -article, -stat, -title, -lede), so the
+    // scale can be tuned in one place. One-off sizes above 24px or fluid clamp() sizes are refused.
+    const files: string[] = []
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name)
+        if (e.isDirectory()) walk(p)
+        else if (p.endsWith('.tsx')) files.push(p)
+      }
+    }
+    walk(path.join(process.cwd(), 'app'))
+    walk(path.join(process.cwd(), 'components'))
+    const bad: string[] = []
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8')
+      for (const m of src.matchAll(/\btext-(\[[^\]]+\]|[4-9]xl)/g)) {
+        const v = m[1]!
+        const px = /^\[(\d+(?:\.\d+)?)(px|rem)\]$/.exec(v)
+        const size = px ? Number(px[1]) * (px[2] === 'rem' ? 16 : 1) : NaN
+        if (/xl$/.test(v) || v.includes('clamp') || size > 24)
+          bad.push(`${path.relative(process.cwd(), file)}: text-${v}`)
+      }
+    }
+    expect(bad, 'use a type token from app/globals.css instead').toEqual([])
+  })
+
+  test('every project file reaches every listing', async ({ request }) => {
+    // A new content/projects/<slug>.mdx must show up everywhere (see .claude/rules/content.md).
+    const slugs = fs
+      .readdirSync(path.join(process.cwd(), 'content/projects'))
+      .filter((f) => f.endsWith('.mdx'))
+      .map((f) => f.replace(/\.mdx$/, ''))
+    const work = await (await request.get('/projects')).text()
+    const sitemap = await (await request.get('/sitemap.xml')).text()
+    const llms = await (await request.get('/llms.txt')).text()
+    const resume = await (await request.get('/resume')).text()
+    const json = await (await request.get('/resume.json')).json()
+    for (const slug of slugs) {
+      expect(pages, `tests pages list has /projects/${slug}`).toContain(`/projects/${slug}`)
+      expect(work, `/projects lists ${slug}`).toContain(`href="/projects/${slug}"`)
+      expect(sitemap).toContain(`/projects/${slug}`)
+      expect(llms).toContain(`/projects/${slug}.md`)
+      expect(resume, `/resume lists ${slug}`).toContain(`/projects/${slug}`)
+    }
+    expect(json.projects, 'resume.json lists every project').toHaveLength(slugs.length)
+    // Home shows at most 3 case studies, then links to the rest.
+    const home = await (await request.get('/')).text()
+    if (slugs.length > 3) expect(home).toContain(`See all ${slugs.length} projects`)
   })
 
   test('résumé JSON, and the PDF comes only from SITE_RESUME_URL', async ({ request }) => {
@@ -234,6 +286,34 @@ test.describe('writing', () => {
     expect(post).toContain('Short sample body')
     // dev.to classic-editor front matter inside the body is stripped.
     expect(post).not.toContain('Sample with editor front matter')
+  })
+  test('a post opens at the top, even when clicked mid-scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/writing')
+    await page.mouse.move(640, 400)
+    await page.mouse.wheel(0, 700)
+    await page.waitForTimeout(120) // smooth scroll is still gliding
+    await page.locator('a[href="/writing/sample-pipeline-notes"]').first().click()
+    await page.waitForURL('**/writing/sample-pipeline-notes')
+    await page.waitForTimeout(1500)
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10)
+  })
+
+  test('reading island shows progress and toggles the contents', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/writing/sample-pipeline-notes')
+    const island = page.getByRole('navigation', { name: 'On this page' })
+    await page.evaluate(() => {
+      const a = document.querySelector('[data-article]')!
+      window.scrollTo(0, a.getBoundingClientRect().top + window.scrollY + 300)
+    })
+    await expect(island).toHaveAttribute('data-visible', 'true')
+    const toggle = island.getByRole('button')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(island.getByRole('link').first()).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

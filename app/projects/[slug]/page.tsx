@@ -14,6 +14,9 @@ import { GithubIcon } from '@/components/site/brand-icons'
 
 // Guarantee: this route is fully prerendered (no request-time rendering).
 export const ensureStatic = 'navigation'
+// Every slug is prebuilt from generateStaticParams, so navigation is instant in production. The dev-only
+// instant-navigation check can't see that and flags the `await params`; opt out like app/writing/[slug].
+export const instant = false
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }))

@@ -57,6 +57,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       <JsonLd data={postGraph(p, content.wordCount)} />
       <ReadingIsland title={p.title} headings={content.toc} />
       <PageHeader
+        size="article"
         path={[
           { label: 'writing', href: '/writing' },
           { label: p.slug, href: p.url },

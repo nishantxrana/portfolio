@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils'
 type Arch = Project['architecture']
 type Node = Arch['nodes'][number]
 
-const W = 176
+const W = 188
 const H = 58
-const GAP_MAIN = 108 // between columns (flow direction): room for edge labels
+const GAP_MAIN = 116 // between columns (flow direction): room for edge labels (≤ 15 chars, see velite.config.ts)
 const GAP_CROSS = 30 // between rows
 const PAD = 24
 
@@ -16,6 +16,15 @@ const kindStyle: Record<Node['kind'], { stroke: string; dot: string; dash?: stri
   data: { stroke: 'stroke-cyan/80', dot: 'fill-cyan' },
   external: { stroke: 'stroke-line-strong', dot: 'fill-subtle', dash: '4 4' },
   security: { stroke: 'stroke-amber/80', dot: 'fill-amber' },
+}
+
+// Approximate glyph widths of the mono font at the sizes used below, to keep text inside boxes.
+const CH_LABEL = 7.3 // 12px
+const CH_KIND = 5.6 // 8px, tracking-wider
+
+/** The kind tag sits right of the label; drop it when the label would run into it (the dot and stroke still show the kind). */
+function kindFits(n: Node) {
+  return 24 + n.label.length * CH_LABEL + 10 + kindLabel[n.kind].length * CH_KIND <= W - 10
 }
 
 const kindLabel: Record<Node['kind'], string> = {
@@ -177,9 +186,11 @@ function Diagram({ arch, vertical, title, id }: { arch: Arch; vertical: boolean;
                 {n.sub}
               </text>
             )}
-            <text x={W - 10} y={21} textAnchor="end" className="fill-subtle/70 text-[8px] tracking-wider uppercase">
-              {kindLabel[n.kind]}
-            </text>
+            {kindFits(n) && (
+              <text x={W - 10} y={21} textAnchor="end" className="fill-subtle/70 text-[8px] tracking-wider uppercase">
+                {kindLabel[n.kind]}
+              </text>
+            )}
           </g>
         )
       })}

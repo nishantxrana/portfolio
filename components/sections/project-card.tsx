@@ -50,7 +50,7 @@ export function ProjectCard({ project: p, index, className }: { project: Project
         <div className="mt-auto flex items-end justify-between gap-4 pt-10">
           {p.stat && (
             <p>
-              <span className="block text-4xl leading-none font-semibold tracking-[-0.04em]">{p.stat.value}</span>
+              <span className="block text-stat font-semibold">{p.stat.value}</span>
               <span className="mt-2 block font-mono text-[11px] text-subtle">{p.stat.label}</span>
             </p>
           )}

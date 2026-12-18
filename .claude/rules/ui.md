@@ -8,6 +8,7 @@ paths:
 # UI rules
 
 - **Tokens only.** Colours come from the OKLCH tokens in `app/globals.css` (`bg-background`, `text-accent`, `border-line`, `oklch(var(--accent) / a)` in canvas code). No raw hex/rgb in components. Check contrast in **both** themes; the light-theme accents are darker on purpose.
+- **Type scale.** Font sizes above body size come from the tokens in `app/globals.css` (`text-display` hero name, `text-headline` page/section titles, `text-article` long titles, `text-stat` big numbers, `text-title` card/list titles, `text-lede` intros). To change sizes, change the token, not a component. No `text-[clamp(...)]`, no `text-4xl`+ and no one-off sizes above 24px: a test enforces it.
 - **Readable without JS.** Content is server-rendered and animation is progressive (`.reveal`, `.rise`, numbers rendered before they count up). Interactive basics work before hydration: the mobile menu is a native `popover`, and the theme toggle has an inline fallback in `themeScript`.
 - **No fixed children in filtered parents.** Never put `position: fixed` content inside an element with `backdrop-filter`, `filter`, `transform`, `perspective` or `contain`. That element becomes the containing block and the fixed child collapses; this broke the mobile menu once. Use a sibling, a portal or the popover top layer.
 - **Motion.** Respect `prefers-reduced-motion` (the CSS block in globals.css, `MotionConfig reducedMotion="user"`). One signature moment per section; nothing blocks content or LCP.

@@ -41,3 +41,14 @@ export function lockScroll(locked: boolean) {
   if (locked) lenis?.stop()
   else lenis?.start()
 }
+
+/** Stop an inertial glide where it is (a link was clicked mid-scroll), so it can't carry into the next page. */
+export function haltScroll() {
+  if (lenis) lenis.scrollTo(lenis.animatedScroll, { immediate: true, force: true })
+}
+
+/** Jump to the top at once: used when a new page opens. */
+export function resetScroll() {
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
+  else window.scrollTo(0, 0)
+}

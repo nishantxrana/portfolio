@@ -122,7 +122,7 @@ export function Header({ showWriting }: { showWriting: boolean }) {
                   href={item.href}
                   aria-current={pathname === item.href ? 'page' : undefined}
                   onClick={() => menuRef.current?.hidePopover()}
-                  className="flex items-baseline justify-between py-4 text-[2.5rem] leading-none font-medium tracking-[-0.04em]"
+                  className="flex items-baseline justify-between py-4 text-3xl leading-none font-medium tracking-[-0.03em]"
                 >
                   {item.label}
                   <span className="font-mono text-xs tracking-normal text-subtle">{item.index}</span>

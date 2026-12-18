@@ -130,7 +130,7 @@ export function Hero() {
             >
               <dt className="sr-only">{m.label}</dt>
               <dd>
-                <span className="block text-[clamp(2.25rem,1.5rem+2.6vw,3.75rem)] leading-none font-semibold tracking-[-0.045em]">
+                <span className="block text-stat font-semibold">
                   <AnimatedNumber value={m.value} />
                   <span className="text-accent">{m.suffix}</span>
                 </span>

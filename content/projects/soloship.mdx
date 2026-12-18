@@ -1,0 +1,58 @@
+---
+title: Soloship
+slug: soloship
+summary: Audits an Azure DevOps organization with a read-only token and shows every way one person can get a change to production alone, across branch policies, permissions, pipelines and approvals. Web app and CLI, nothing stored.
+role: Solo engineer · product, design, build
+period: '2026'
+order: 4
+status: open-source
+stack: [TypeScript, Next.js, React, Tailwind CSS, Zod, pnpm, Turborepo, Vitest]
+highlights:
+  - Joins branch policies, permissions, pipelines, environments and approvals into paths, and names the people on each one
+  - Every request is checked against a fixed allow-list in the page and again on the proxy, so even a full-access token can only make the listed reads
+  - Anything the token can't read is reported as not checked, never guessed and never counted as passing
+stat: { value: '17', label: 'rules' }
+links:
+  github: https://github.com/nishantxrana/soloship
+  live: https://soloship.nishantxrana.com
+updated: 2026-12-18
+architecture:
+  nodes:
+    - { id: snap, label: JSON snapshot, sub: export · reopen offline, col: 0, row: 0, kind: data }
+    - { id: tab, label: Browser tab, sub: scanner + core rules, col: 0, row: 1, kind: client }
+    - { id: vault, label: IndexedDB lock, sub: optional · 30 min, col: 0, row: 2, kind: security }
+    - { id: proxy, label: /api/ado proxy, sub: stateless · allow-list, col: 1, row: 1, kind: security }
+    - { id: ado, label: dev.azure.com, sub: read-only, col: 2, row: 1, kind: external }
+  edges:
+    - { from: tab, to: snap, label: export }
+    - { from: tab, to: vault }
+    - { from: tab, to: proxy, label: allow-listed }
+    - { from: proxy, to: ado }
+---
+
+## The problem
+
+"Nobody can ship to production without a second person" is a core control, known as separation of duties or the four-eyes principle. In Azure DevOps, whether it holds depends on settings spread across many screens: branch policies, repository permissions, pipelines, environment approvals, service connections and classic releases. Each can look fine alone. The risk is in how they combine: someone who can push to `main`, where a pipeline triggers on `main` and deploys to an environment with no approval, can ship alone.
+
+## What I built
+
+Soloship reads all of it with a **read-only** token, connects it into paths and names the people on them. It's a web app and a CLI built on the same engine.
+
+- **What could happen vs. what did happen.** Configuration findings ("Ann, Bob and 3 others can get code onto `main` and deploy to `prod` with nobody else") are kept apart from activity in the history window you choose: direct pushes to a production branch, policy bypasses, runs from the wrong branch.
+- **Effective access, decoded.** Permission ACLs (allow, deny, inheritance and nested groups) become an access model of who can push, bypass, edit policies, approve, administer and edit each pipeline.
+- **Seventeen rules** across both kinds, each with the people, the route and how to fix it. Built-in admin groups are trusted by default, so access that comes only from them isn't reported.
+- **Web and CLI.** Results are grouped into Overview, Paths, Projects, Changes, People and Scan health. `soloship findings --fail-on high` runs the same engine in CI, and snapshots from either side share one format.
+
+## Key decisions
+
+**Safe to point at a real organization.** The token needs only read scopes, and a built-in check tells you what's missing and whether it's broader than necessary. Every call is matched against an allow-list of host, method and path pattern before it's sent, and again by the server proxy before it's forwarded. The one POST renders a pipeline's YAML through Azure DevOps' own preview, so nothing runs.
+
+**Nothing is kept.** The token lives in the tab's memory, with an optional 30-minute lock encrypted under a non-extractable key in IndexedDB. Results stay in the tab until you export them. Variable values, secure files and service connection credentials are never fetched, only names, counts and settings.
+
+**Honest about gaps.** A scan that can't read something says so and names the scope that would unlock it. Areas you turn off are labelled _skipped_, not _passed_, so a clean result can't hide what wasn't looked at.
+
+**Docs that can't drift.** The Access & privacy page renders the allow-list and scope table from the same code the scanner uses.
+
+## Delivery
+
+A pnpm and Turborepo monorepo in strict TypeScript: an Azure DevOps client with Zod schemas, a scanner, a pure `core` package for the access model and rules, the Next.js app and the CLI. Unit tests cover permission decoding, every rule, the allow-list and the proxy against fixtures. Live contract tests run against a sandbox organization that a seeding tool fills with deliberately risky setups. The app has no database or background job. It ships with a per-request CSP, `X-Frame-Options: DENY`, HSTS and a restrictive `Permissions-Policy`, and deploys on Vercel.

@@ -1,5 +1,5 @@
 // Structured résumé data (experience, skills, education, certifications).
-// Source: résumé — keep claims factual; these feed the site, PDF, JSON Resume and MCP.
+// Source: the owner's résumé PDF — copy its claims exactly; these feed the site, JSON Resume and MCP.
 
 export interface Highlight {
   text: string

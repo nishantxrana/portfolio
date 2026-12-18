@@ -23,14 +23,15 @@ const projects = defineCollection({
         nodes: s.array(
           s.object({
             id: s.string(),
-            label: s.string(),
-            sub: s.string().optional(),
+            // Length caps keep text inside the diagram boxes (components/fx/architecture.tsx).
+            label: s.string().max(18),
+            sub: s.string().max(28).optional(),
             col: s.number(),
             row: s.number(),
             kind: s.enum(['client', 'service', 'data', 'external', 'security']).default('service'),
           }),
         ),
-        edges: s.array(s.object({ from: s.string(), to: s.string(), label: s.string().optional() })),
+        edges: s.array(s.object({ from: s.string(), to: s.string(), label: s.string().max(15).optional() })),
       }),
       updated: s.isodate(),
       metadata: s.metadata(),

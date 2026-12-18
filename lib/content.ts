@@ -8,7 +8,7 @@ export { getPostContent, getPosts }
 export const projects: Project[] = [...allProjects].sort((a, b) => a.order - b.order)
 
 /** Home page shows at most this many featured case studies; /projects shows all. */
-export const FEATURED_LIMIT = 4
+export const FEATURED_LIMIT = 3
 export const featuredProjects: Project[] = projects.filter((p) => p.featured).slice(0, FEATURED_LIMIT)
 
 export const pages: Page[] = allPages

@@ -1,5 +1,5 @@
 // Single source of truth for identity + links. Every surface (HTML, markdown twins,
-// JSON-LD, llms.txt, résumé PDF/JSON, MCP) reads from here.
+// JSON-LD, llms.txt, résumé JSON, MCP) reads from here. The résumé PDF is the owner's own file (SITE_RESUME_URL).
 //
 // Values that change can be overridden from .env (or Vercel env vars) without touching code:
 // see env.example. next.config.ts inlines them at build time; the literals below are defaults.
@@ -68,7 +68,7 @@ export const site = {
     credentials: flag(env.showCredentials),
   },
   locale: 'en_US',
-  lastUpdated: '2026-12-01',
+  lastUpdated: '2026-12-18',
 }
 
 export type Site = typeof site

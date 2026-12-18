@@ -86,16 +86,24 @@
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
-  --text-display: clamp(3.25rem, 1rem + 11.5vw, 13.5rem);
-  --text-display--line-height: 0.86;
-  --text-display--letter-spacing: -0.055em;
-  --text-headline: clamp(2.1rem, 1.2rem + 3.6vw, 4.75rem);
-  --text-headline--line-height: 0.98;
-  --text-headline--letter-spacing: -0.04em;
-  --text-title: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
-  --text-title--line-height: 1.1;
-  --text-title--letter-spacing: -0.025em;
-  --text-lede: clamp(1.0625rem, 0.95rem + 0.45vw, 1.3125rem);
+  --text-display: clamp(2.75rem, 1rem + 5.5vw, 6.5rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.045em;
+  --text-headline: clamp(1.875rem, 1.2rem + 2vw, 3rem);
+  --text-headline--line-height: 1.05;
+  --text-headline--letter-spacing: -0.03em;
+  /* Article and case-study titles: long, so a step below headline. */
+  --text-article: clamp(1.75rem, 1.25rem + 1.4vw, 2.5rem);
+  --text-article--line-height: 1.15;
+  --text-article--letter-spacing: -0.025em;
+  /* Big numbers (home stats strip, project card stat). */
+  --text-stat: clamp(1.75rem, 1.3rem + 1.6vw, 2.75rem);
+  --text-stat--line-height: 1;
+  --text-stat--letter-spacing: -0.04em;
+  --text-title: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-lede: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
   --text-lede--line-height: 1.55;
 
   --radius-sm: 0.375rem;
@@ -335,7 +343,7 @@
   /* Long-form content (MDX) */
   .prose-body {
     color: var(--color-muted-foreground);
-    font-size: 1.0625rem;
+    font-size: 1rem;
     line-height: 1.75;
     /* Long bare URLs and identifiers in articles must wrap on phones, never widen the page. */
     overflow-wrap: anywhere;
@@ -346,7 +354,7 @@
   .prose-body h2 {
     margin-top: 2.6em;
     color: var(--color-foreground);
-    font-size: clamp(1.4rem, 1.15rem + 0.8vw, 1.85rem);
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
     line-height: 1.2;
     letter-spacing: -0.025em;
     scroll-margin-top: 6rem;
@@ -354,7 +362,7 @@
   .prose-body h3 {
     margin-top: 2em;
     color: var(--color-foreground);
-    font-size: 1.2rem;
+    font-size: 1.125rem;
     letter-spacing: -0.015em;
   }
   .prose-body strong {
