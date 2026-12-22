@@ -2,14 +2,13 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowUpRight, FileText } from 'lucide-react'
+import { site } from '@/content/site'
 import { getPost, getPostContent, getPosts, PRERENDER_POSTS } from '@/lib/content'
 import { postGraph } from '@/lib/jsonld'
-import { formatDate } from '@/lib/utils'
-import { site } from '@/content/site'
-import { PageHeader } from '@/components/site/page-header'
+import { curly, formatDate } from '@/lib/utils'
 import { JsonLd } from '@/components/site/json-ld'
-import { ReadingIsland } from '@/components/site/reading-island'
+import { PageHeader } from '@/components/site/page-header'
+import { PageShell } from '@/components/site/page-shell'
 
 // Guarantee: fully prerendered. The newest posts are built ahead; older ones render on their first
 // visit (the request waits for the complete static page) and are then cached like the rest.
@@ -53,70 +52,39 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const content = await getPostContent(p.id)
 
   return (
-    <>
+    <PageShell path="/writing" headings={content.toc.map((t) => ({ id: t.id, label: t.title }))}>
       <JsonLd data={postGraph(p, content.wordCount)} />
-      <ReadingIsland title={p.title} headings={content.toc} />
-      <PageHeader
-        size="article"
-        path={[
-          { label: 'writing', href: '/writing' },
-          { label: p.slug, href: p.url },
-        ]}
-        title={p.title}
-        lede={p.summary}
-        meta={
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs text-subtle">
-            <time dateTime={p.date}>{formatDate(p.date, { month: 'long', day: 'numeric', year: 'numeric' })}</time>
-            <span>{p.readingTime} min read</span>
-            {p.sample && <span className="text-amber uppercase">sample · dev only</span>}
-            <a href={`${p.url}.md`} className="inline-flex items-center gap-1.5 hover:text-foreground">
-              <FileText className="size-3.5" /> markdown
-            </a>
-            <a
-              href={p.devtoUrl}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex items-center gap-1.5 hover:text-foreground"
-            >
-              discuss on dev.to <ArrowUpRight className="size-3.5" />
-            </a>
-          </div>
-        }
-      />
+      <PageHeader size="article" title={curly(p.title)} parent={{ label: 'Writing', href: '/writing' }} />
+      <p className="mt-4 text-item text-soft">{curly(p.summary)}</p>
+      <p className="mt-4 text-note text-soft">
+        <time dateTime={p.date}>{formatDate(p.date, { month: 'long', day: 'numeric', year: 'numeric' })}</time>,{' '}
+        {p.readingTime} minute read{p.sample && ' (sample post)'}.{' '}
+        <a href={p.devtoUrl} target="_blank" rel="noopener">
+          Discuss on dev.to
+        </a>
+      </p>
       {p.cover && (
-        <div className="container-page mt-12">
-          <Image
-            src={p.cover}
-            alt=""
-            width={1000}
-            height={420}
-            unoptimized
-            className="aspect-[1000/420] w-full rounded-xl border border-line object-cover lg:ml-[calc(100%/12*2)] lg:w-[calc(100%/12*8)]"
-          />
-        </div>
-      )}
-      <article data-article className="container-page mt-16">
-        <div
-          className="prose-body container-prose mx-auto lg:mx-0 lg:ml-[calc(100%/12*2)]"
-          // Sanitized in lib/render-markdown.ts (rehype-sanitize, GitHub schema).
-          dangerouslySetInnerHTML={{ __html: content.html }}
+        <Image
+          src={p.cover}
+          alt=""
+          width={1000}
+          height={420}
+          unoptimized
+          loading="eager"
+          fetchPriority="high"
+          className="mt-9 aspect-[1000/420] w-full rounded-lg object-cover"
         />
-      </article>
-      <nav aria-label="Writing" className="container-page mt-24">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 font-mono text-xs text-subtle">
-          <Link href="/writing" className="inline-flex items-center gap-2 hover:text-foreground">
-            <ArrowLeft className="size-3.5" /> all writing
-          </Link>
-          <a
-            href={p.devtoUrl}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex items-center gap-2 hover:text-foreground"
-          >
-            comments &amp; reactions on dev.to <ArrowUpRight className="size-3.5" />
-          </a>
-        </div>
+      )}
+      {/* Sanitized in lib/render-markdown.ts (rehype-sanitize, GitHub schema). */}
+      <article data-article className="prose mt-10" dangerouslySetInnerHTML={{ __html: content.html }} />
+      <nav aria-label="Writing" className="mt-16 flex flex-wrap gap-3 border-t border-line pt-7">
+        <a href={p.devtoUrl} target="_blank" rel="noopener" className="btn">
+          Comment on dev.to
+        </a>
+        <Link href="/writing" className="btn">
+          All writing
+        </Link>
       </nav>
-    </>
+    </PageShell>
   )
 }

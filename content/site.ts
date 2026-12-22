@@ -41,13 +41,25 @@ export const site = {
   /** One-sentence pitch used for <meta description>, OG, llms.txt. */
   description:
     'DevOps & Cloud engineer on Azure. Cut Azure costs 30% for American Express, deployed 20+ .NET microservices to AKS, and built an Azure OpenAI RAG tool that won a 1,300+ person hackathon.',
-  /** Longer bio for the home page / résumé summary. */
+  /** Opening of the home page: a lead paragraph, then supporting ones. Also in the home Markdown twin. */
+  intro: {
+    lead: 'I look after production systems on Microsoft Azure at Grazitti Interactive. Most of my work is Kubernetes, release pipelines, monitoring, and finding out why the cloud bill is higher than it should be.',
+    more: [
+      'I also build open-source tools for teams on Azure DevOps. They deal with settings that differ between staging and production, builds that fail without saying why, and permissions nobody has checked in a while.',
+      'Right now I’m learning how to give AI agents useful access to infrastructure without giving them the keys.',
+    ],
+  },
+  /** Longer bio for the résumé summary and structured data. */
   summary:
     'I run cloud infrastructure on Microsoft Azure: AKS deployments with Docker and Helm, CI/CD pipelines across Azure DevOps, GitLab and Jenkins, and monitoring with Prometheus, Grafana and Azure Monitor. I care about reliable releases, lean cloud bills and alerts you can act on, and I build AI tooling on Azure OpenAI and AI Foundry.',
+  /** Plain job title for the page itself; `role` is the exact résumé title. */
+  title: 'DevOps and cloud engineer',
+  /** Line under "Projects" on the home page. Keep it true when a project is added. */
+  projectsNote: 'Open-source tools for teams on Azure DevOps.',
   url: or(env.url, 'https://nishantxrana.com').replace(/\/$/, ''),
   email: or(env.email, 'nishantxrana@gmail.com'),
   location: { city, country, countryCode: 'IN', timeZone: 'Asia/Kolkata' },
-  /** Empty string hides the availability badge everywhere. */
+  /** Shown under the name on the home page when set, e.g. "Open to new roles". Empty hides it. */
   availability: or(env.availability, ''),
   /**
    * Résumé PDF, from SITE_RESUME_URL only (the PDF is the source; the site follows it). Empty when
@@ -59,6 +71,7 @@ export const site = {
     github: or(env.github, 'https://github.com/nishantxrana'),
     linkedin: or(env.linkedin, 'https://linkedin.com/in/nishantxrana'),
     x: or(env.x, 'https://x.com/nshntrn'),
+    devto: `https://dev.to/${or(process.env.DEVTO_USERNAME, 'nishantxrana')}`,
   },
   /** Home-page sections that can be switched off from env ("false"). */
   sections: {
@@ -68,7 +81,7 @@ export const site = {
     credentials: flag(env.showCredentials),
   },
   locale: 'en_US',
-  lastUpdated: '2026-12-18',
+  lastUpdated: '2026-12-22',
 }
 
 export type Site = typeof site

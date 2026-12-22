@@ -1,11 +1,11 @@
-# nishantxrana.com — v3
+# nishantxrana.com, v4
 
-Personal site of Nishant Rana, DevOps & Cloud engineer. Statically prerendered, designed like a technical drawing, and built to be read by people **and** AI agents.
+Personal site of Nishant Rana, DevOps and cloud engineer. Set like a book: serif text, an index that shows where you are, and a picture beside whatever you're reading. Built to be read by people **and** AI agents.
 
 - **Next.js 16** (App Router, Cache Components, every page prerendered), React 19, TypeScript strict
-- **Tailwind CSS v4** with OKLCH design tokens (dark-first, light theme, view-transition theme switch)
-- **Motion** + Lenis; CSS scroll-driven reveals (no JS needed to see content)
-- Components adapted from **Motion Primitives** and **Watermelon UI** (credited in source)
+- **Tailwind CSS v4** with one light theme: Source Serif 4, a small set of colour and size tokens
+- **Workflow diagrams** drawn from each project's own data, and 1890s photographs of India from the Cleveland Museum of Art and the Library of Congress (all public domain)
+- Works without JavaScript; no animation, icon or component libraries
 - Content in **MDX** via Velite, one source of truth for every output format
 - **Writing from dev.to**: publish there, the site picks it up within 24h (no commit, no redeploy)
 
@@ -26,13 +26,11 @@ Personal site of Nishant Rana, DevOps & Cloud engineer. Statically prerendered, 
 ```bash
 npm install
 npm run dev        # http://localhost:3000 (Velite rebuilds content on change)
-npm run lint && npm run type-check
-DEVTO_FIXTURE=1 npm run build   # production build with sample posts; every page must prerender
-npm test           # Playwright: pages, agent endpoints, MCP, writing, mobile, responsive, axe
+npm run verify     # every check: lint, types, formatting, build with sample posts, all tests
 npm run check:live -- https://nishantxrana.com   # after a deploy: checks the live site through Cloudflare
 ```
 
-- **Tests** run against the last build, so build with `DEVTO_FIXTURE=1` first. A build without it still passes, but skips the writing tests. There's no CI pipeline (only Vercel's build runs on push), so run these checks locally before pushing.
+- **Run `npm run verify` before pushing.** There's no CI pipeline (only Vercel's build runs on push). It builds with sample posts so the writing tests have data; to run one part, use `npm run lint`, `npm run type-check`, `npm run build` or `npm test`.
 - **Sample posts:** without `DEVTO_USERNAME` in `.env`, `npm run dev` shows 25 badged sample posts (`lib/devto-fixture.ts`). Set the variable in `.env` to see your real dev.to posts locally.
 - **On your phone:** run `npm run dev`, then open `http://<your-PC-LAN-IP>:3000` on the same Wi-Fi. The dev server prints the address as "Network". Private LAN addresses are allowed in `next.config.ts` (`allowedDevOrigins`); without that, the page's scripts are blocked and nothing is clickable.
 - **Windows (Git Bash):** if `npm` isn't found, run `export PATH="/c/Program Files/nodejs:$PATH"`. If tests hit stale pages, an old `next start` is still holding port 3100. Stop it first.
@@ -55,7 +53,7 @@ All optional. Copy `env.example` to `.env` for local use, or set them in Vercel.
 | `SITE_NAME`, `SITE_ROLE`, `SITE_TAGLINE` | Name and titles shown across the site, résumé and metadata |
 | `SITE_URL` | Canonical domain (canonical URLs, sitemap, JSON-LD, feeds) |
 | `SITE_EMAIL`, `SITE_LOCATION` | Contact email; location as `"State/City, Country"` |
-| `SITE_AVAILABILITY` | When set (e.g. `"Open to new roles"`), shows a badge in the hero |
+| `SITE_AVAILABILITY` | When set (e.g. `"Open to new roles"`), shown under your name on the home page |
 | `SITE_GITHUB_URL`, `SITE_LINKEDIN_URL`, `SITE_X_URL` | Social links |
 | `SITE_RESUME_URL` | Your résumé PDF (e.g. a Google Drive "Anyone with the link" URL). The only source of the PDF; the site never generates one. Empty = the résumé buttons are shown but disabled |
 | `SITE_SHOW_PROJECTS`, `SITE_SHOW_EXPERIENCE`, `SITE_SHOW_SKILLS`, `SITE_SHOW_CREDENTIALS` | `"false"` hides that home-page section |
@@ -72,9 +70,11 @@ Legacy v2 keys (`VITE_NAME`, `VITE_EMAIL`, `VITE_TWITTER_URL`, `VITE_RESUME_URL`
 | Publish an article | Write it on dev.to (see [Writing](#writing-devto)). No commit, no deploy. |
 | Change name, role, links, availability | Change the env var in Vercel and redeploy, or edit `content/site.ts` and push |
 | Update your résumé | Update the PDF first (it's the original), then point `SITE_RESUME_URL` at it if the link changed (a Drive file updated in place keeps its link). Then mirror the changes in `content/resume.ts`, which feeds the résumé page, JSON, Markdown and MCP |
-| Add a project | Add `content/projects/<slug>.mdx` (copy an existing one for the frontmatter), add it to `content/pages/now.mdx` if current, bump `lastUpdated` in `content/site.ts`, and add `/projects/<slug>` to the `pages` list in `tests/site.spec.ts`. The home page shows the first 3 `featured` projects by `order`, then "See all N projects"; `/projects` shows all, with a stack filter once there are 7+. Full checklist: `.claude/rules/content.md` |
+| Add a project | Add `content/projects/<slug>.mdx` (copy an existing one), including its workflow (`architecture`). The home page shows the first 3 by `order`, then "See all N projects"; `/projects` shows 6, then "Show N more". Full recipe: `.claude/skills/update-site/SKILL.md`, 2.2 |
+| Change a photograph | Add it to `content/photos.json`, run `npm run photos -- <id>`, then use the id. Rules: `.claude/rules/design.md` |
 | Update /now or /uses | Edit `content/pages/now.mdx` or `uses.mdx` and bump `updated` |
-| Replace the social preview image | Swap `app/opengraph-image.png` (1200×630) and update `app/opengraph-image.alt.txt` |
+| Change the social preview images | They're drawn by `lib/og.tsx` from the page's title and picture; each page picks its photo in its `opengraph-image.tsx` |
+| Change the icon | Edit `app/icon.svg` and `app/apple-icon.tsx`, then `npm run icons` |
 | Hide a home section | Set `SITE_SHOW_<SECTION>=false` |
 
 Facts only: résumé and case-study claims must match the résumé and project READMEs.
@@ -121,17 +121,21 @@ To fix an older post, edit it on dev.to, add the canonical URL as above, and sav
 | Path | What |
 | --- | --- |
 | `content/site.ts` | Identity, links, availability (edit this first); any field can be overridden from env, see `env.example` |
-| `content/resume.ts` | Experience, skills, education, certifications, hero metrics |
-| `content/projects/*.mdx` | Case studies (frontmatter includes the architecture diagram as nodes/edges) |
+| `content/resume.ts` | Experience, skills, education, certifications, headline numbers for agents |
+| `content/projects/*.mdx` | Case studies (frontmatter includes the workflow diagram as nodes and edges) |
+| `content/photos.json` | Every photograph: caption, credit, source, crop. Files are built into `public/photos/` |
 | `content/pages/{now,uses}.mdx` | /now and /uses |
 | `lib/devto.ts` | Writing: dev.to fetch + 24h cache; `lib/render-markdown.ts` renders and sanitizes; `lib/devto-fixture.ts` sample posts |
 | `app/` | Routes, OG images, `llms.txt`, `robots.txt`, `rss.xml`, `resume.json`, `api/mcp`, `api/revalidate` |
-| `components/fx/` | Cluster canvas, kubectl panel, terminal, architecture diagram |
-| `components/sections/` | Home page sections, project card, writing list |
+| `components/site/` | Page shell, index with the dot, pictures, workflow diagram, search |
+| `components/sections/` | Home page sections, project entry, writing list |
+| `lib/workflow.ts`, `lib/tones.ts`, `lib/photos.ts` | Diagram layout, diagram colours, photograph sizes |
+| `app/globals.css` | Design tokens and page styles |
 | `lib/markdown.ts` | Markdown versions of every page |
 | `proxy.ts` | `Accept: text/markdown` and `.md` negotiation |
-| `scripts/check-live.mjs` | Post-deploy checks (`npm run check:live`) |
-| `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `.claude/skills/site-check/` | Rules for AI agents editing this repo: what to keep in sync, UI do's and don'ts, deploy notes, the pre-finish checklist |
+| `scripts/` | `verify` (all checks), `make-photos`, `make-icons`, `check-live` (after a deploy) |
+| `tests/` | `site.spec.ts` (pages and agent outputs), `design.spec.ts` (the design rules, navigation, phone, accessibility) |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `.claude/skills/` | Rules for AI agents editing this repo: the settled design, what to keep in sync, a recipe for each kind of change, the final checklist |
 
 ## Built for agents
 
@@ -146,15 +150,15 @@ To fix an older post, edit it on dev.to, add the canonical URL as above, and sav
 
 ## Deploy (Vercel + Cloudflare)
 
-- **Vercel**, zero config. `next.config.ts` injects the git SHA/branch/build time shown in the footer's deploy card.
-- **Only Vercel's own build runs on push**; there's no separate CI pipeline. Vercel's build fails a deploy if any page can't prerender, but lint, type-check and the Playwright suite only run when you run them locally (see [Run it locally](#run-it-locally)).
+- **Vercel**, zero config.
+- **Only Vercel's own build runs on push**; there's no separate CI pipeline. Vercel's build fails a deploy if any page can't prerender, but everything else only runs when you run `npm run verify`.
 - **DNS is on Cloudflare**, proxied in front of Vercel. That works as is because Cloudflare doesn't cache the HTML, and the writing cache lives in Vercel, so there's nothing to purge in Cloudflare. In the Cloudflare dashboard:
   - **Keep** SSL/TLS mode at **Full (strict)**.
   - **Don't turn on:** Cache Everything for HTML, Rocket Loader, Email Address Obfuscation, managed robots.txt / "Block AI bots", or Bot Fight Mode / challenges on `/api/mcp`. Each one breaks the page scripts, the Markdown versions or agent access (details in `.claude/rules/deploy-cloudflare.md`).
   - Cloudflare Web Analytics (its beacon script) is fine.
 - **After every production deploy:** `npm run check:live -- https://nishantxrana.com`.
 
-Previous versions: `main-classic` (v1) and `main` at `8747437` (v2, Vite SPA).
+Previous versions: `main-classic` (v1), `main` at `8747437` (v2, Vite SPA) and `9d03613` (v3, dark technical-drawing theme).
 
 ## Troubleshooting
 
@@ -165,6 +169,6 @@ Previous versions: `main-classic` (v1) and `main` at `8747437` (v2, Vite SPA).
 | Post shows at a `…-5fh5` style URL | Its dev.to canonical URL isn't set to `https://nishantxrana.com/writing/<slug>`; set it and refresh |
 | Sample posts on the live site | `DEVTO_FIXTURE` is set in Vercel; remove it and redeploy |
 | Build fails with a `dev.to … HTTP` error | dev.to was unreachable during the build; redeploy later. The live site keeps the previous version |
-| Menu/theme do nothing on the phone (dev server) | Open the LAN address the dev server prints; restart `npm run dev` after changing `next.config.ts` |
+| Buttons do nothing on the phone (dev server) | Open the LAN address the dev server prints; restart `npm run dev` after changing `next.config.ts` |
 | Hydration warnings or broken buttons only on the live site | A Cloudflare feature is rewriting HTML (Rocket Loader, Email Obfuscation); `npm run check:live` names it |
 | Tests fail on stale pages | An old `next start` is still running on port 3100; stop it and rebuild |

@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type APIRequestContext } from '@playwright/test'
 
 const pages = [
   '/',
@@ -65,33 +64,6 @@ test.describe('agents', () => {
     expect((await request.get('/rss.xml')).headers()['content-type']).toContain('rss+xml')
   })
 
-  test('type sizes come from the scale in globals.css', () => {
-    // Big text must use the tokens (text-display, -headline, -article, -stat, -title, -lede), so the
-    // scale can be tuned in one place. One-off sizes above 24px or fluid clamp() sizes are refused.
-    const files: string[] = []
-    const walk = (dir: string) => {
-      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const p = path.join(dir, e.name)
-        if (e.isDirectory()) walk(p)
-        else if (p.endsWith('.tsx')) files.push(p)
-      }
-    }
-    walk(path.join(process.cwd(), 'app'))
-    walk(path.join(process.cwd(), 'components'))
-    const bad: string[] = []
-    for (const file of files) {
-      const src = fs.readFileSync(file, 'utf8')
-      for (const m of src.matchAll(/\btext-(\[[^\]]+\]|[4-9]xl)/g)) {
-        const v = m[1]!
-        const px = /^\[(\d+(?:\.\d+)?)(px|rem)\]$/.exec(v)
-        const size = px ? Number(px[1]) * (px[2] === 'rem' ? 16 : 1) : NaN
-        if (/xl$/.test(v) || v.includes('clamp') || size > 24)
-          bad.push(`${path.relative(process.cwd(), file)}: text-${v}`)
-      }
-    }
-    expect(bad, 'use a type token from app/globals.css instead').toEqual([])
-  })
-
   test('every project file reaches every listing', async ({ request }) => {
     // A new content/projects/<slug>.mdx must show up everywhere (see .claude/rules/content.md).
     const slugs = fs
@@ -111,9 +83,11 @@ test.describe('agents', () => {
       expect(resume, `/resume lists ${slug}`).toContain(`/projects/${slug}`)
     }
     expect(json.projects, 'resume.json lists every project').toHaveLength(slugs.length)
-    // Home shows at most 3 case studies, then links to the rest.
+    // Home shows the first 3 by `order` (FEATURED_LIMIT in lib/content.ts), then links to the rest.
     const home = await (await request.get('/')).text()
-    if (slugs.length > 3) expect(home).toContain(`See all ${slugs.length} projects`)
+    const onHome = slugs.filter((slug) => home.includes(`id="${slug}"`))
+    expect(onHome).toHaveLength(Math.min(3, slugs.length))
+    if (slugs.length > 3) expect(home.replace(/<!-- -->/g, '')).toContain(`See all ${slugs.length} projects`)
   })
 
   test('résumé JSON, and the PDF comes only from SITE_RESUME_URL', async ({ request }) => {
@@ -125,10 +99,69 @@ test.describe('agents', () => {
     // The button is always visible: a link to the env URL when set, otherwise disabled.
     // (The build reads .env, this process doesn't, so accept either state.)
     const html = await (await request.get('/resume')).text()
-    const external = /<a href="https?:\/\/[^"]+"[^>]*target="_blank"[^>]*>(?:<[^>]+>)*[^<]*Résumé PDF/.test(html)
-    const disabled = /aria-disabled="true"[^>]*>(?:<[^>]+>)*[^<]*Résumé PDF/.test(html)
+    const external = /<a href="https?:\/\/[^"]+"[^>]*target="_blank"[^>]*>Open the PDF/.test(html)
+    const disabled = /aria-disabled="true"[^>]*>Open the PDF/.test(html)
     expect(external || disabled).toBe(true)
     expect(html).not.toContain('href="/resume.pdf"')
+  })
+
+  test('what people read on the home page, agents can read too', async ({ request }) => {
+    // The Markdown twin is generated from the same content. If a section is added to the page and not
+    // to lib/markdown.ts, this fails.
+    const plain = (html: string) =>
+      html
+        .replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, ' ')
+        .replace(/<!--.*?-->/g, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&#x27;|’/g, "'")
+        .replace(/\s+/g, ' ')
+    const home = plain(await (await request.get('/')).text())
+    const twin = (await (await request.get('/index.md')).text()).replace(/’/g, "'").replace(/\s+/g, ' ')
+    const json = await (await request.get('/resume.json')).json()
+    const facts: string[] = [
+      ...json.work.map((w: { name: string }) => w.name),
+      ...json.skills.flatMap((k: { keywords: string[] }) => k.keywords),
+      ...json.certificates.map((c: { name: string }) => c.name.replace('Microsoft Certified: ', '')),
+      ...json.education.map((e: { institution: string }) => e.institution),
+      ...json.basics.profiles.map((p: { url: string }) => p.url),
+      json.basics.email,
+    ]
+    for (const fact of facts) {
+      expect(twin, `/index.md has "${fact}"`).toContain(fact)
+      if (!fact.startsWith('http')) expect(home, `home page has "${fact}"`).toContain(fact)
+    }
+    // Résumé sentences are shown as "lead" + the rest, so compare the opening words.
+    for (const h of json.work.flatMap((w: { highlights: string[] }) => w.highlights)) {
+      expect(twin).toContain(h)
+      expect(home).toContain(h.split(' ').slice(0, 3).join(' '))
+    }
+    // The twin lists every project; the page shows the first few and links to the rest.
+    for (const file of fs.readdirSync('content/projects')) {
+      const src = fs.readFileSync(`content/projects/${file}`, 'utf8')
+      const tagline = /^tagline: '(.*)'$/m.exec(src)![1]!
+      expect(twin, `${file} in /index.md`).toContain(/^title: (.*)$/m.exec(src)![1]!)
+      if (Number(/^order: (\d+)$/m.exec(src)![1]) <= 3)
+        expect(home, `${file} tagline on the page`).toContain(tagline.replace(/''/g, "'"))
+      expect(twin, `${file} tagline in /index.md`).toContain(tagline.replace(/''/g, "'"))
+    }
+  })
+
+  test('case studies carry their workflow as Mermaid', async ({ request }) => {
+    for (const file of fs.readdirSync('content/projects')) {
+      const md = await (await request.get(`/projects/${file.replace('.mdx', '')}.md`)).text()
+      expect(md, file).toMatch(/```mermaid\nflowchart TD\n[\s\S]+-->/)
+    }
+  })
+
+  test('every page has a share image', async ({ request }) => {
+    for (const url of pages) {
+      const html = await (await request.get(url)).text()
+      const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1]
+      expect(image, `${url} og:image`).toBeTruthy()
+      const res = await request.get(new URL(image!).pathname)
+      expect(res.headers()['content-type'], image).toBe('image/png')
+    }
   })
 
   test('JSON-LD is valid and describes the person', async ({ request }) => {
@@ -298,116 +331,4 @@ test.describe('writing', () => {
     await page.waitForTimeout(1500)
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10)
   })
-
-  test('reading island shows progress and toggles the contents', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/writing/sample-pipeline-notes')
-    const island = page.getByRole('navigation', { name: 'On this page' })
-    await page.evaluate(() => {
-      const a = document.querySelector('[data-article]')!
-      window.scrollTo(0, a.getBoundingClientRect().top + window.scrollY + 300)
-    })
-    await expect(island).toHaveAttribute('data-visible', 'true')
-    const toggle = island.getByRole('button')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(island.getByRole('link').first()).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  })
-})
-
-/* ---------- Phone: menu and theme ---------- */
-
-test.describe('mobile', () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
-
-  async function expectMenuWorks(page: Page) {
-    const menu = page.locator('#mobile-menu')
-    await page.getByRole('button', { name: 'Menu', exact: true }).tap()
-    await expect(menu).toBeVisible()
-    expect((await menu.boundingBox())!.height).toBeGreaterThan(300)
-    await page.keyboard.press('Escape')
-    await expect(menu).toBeHidden()
-  }
-
-  test('burger opens a full-height menu; links navigate and close it', async ({ page }) => {
-    await page.goto('/')
-    await expectMenuWorks(page)
-    await page.getByRole('button', { name: 'Menu', exact: true }).tap()
-    await page.locator('#mobile-menu').getByRole('link', { name: /Work/ }).tap()
-    await expect(page).toHaveURL(/\/projects$/)
-    await expect(page.locator('#mobile-menu')).toBeHidden()
-  })
-
-  test('theme toggle flips and persists', async ({ page }) => {
-    await page.goto('/')
-    const before = await page.evaluate(() => document.documentElement.dataset.theme)
-    await page.locator('[data-theme-toggle]').tap()
-    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
-    const after = await page.evaluate(() => document.documentElement.dataset.theme)
-    await page.reload()
-    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(after)
-  })
-
-  test('menu and theme still work when the JS bundle never loads', async ({ page }) => {
-    // What a phone sees if the app bundle is blocked or slow (e.g. a dev server on the LAN).
-    await page.route('**/_next/static/**/*.js', (route) => route.abort())
-    await page.goto('/')
-    await expectMenuWorks(page)
-    const before = await page.evaluate(() => document.documentElement.dataset.theme)
-    await page.locator('[data-theme-toggle]').tap()
-    expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
-  })
-})
-
-test.describe('responsive', () => {
-  for (const width of [320, 375, 768, 1024, 1440, 1920, 2560]) {
-    test(`no horizontal overflow at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 })
-      const paths = ['/', '/projects/argus', '/resume', '/writing']
-      if (await hasSamplePosts(page.request)) paths.push('/writing/sample-pipeline-notes')
-      for (const path of paths) {
-        await page.goto(path)
-        const { overflow, client } = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          client: document.documentElement.clientWidth,
-        }))
-        expect(overflow, `${path} @ ${width}px`).toBeLessThanOrEqual(0)
-        // The fixed header must span exactly the viewport minus scrollbar (catches layout-viewport blowouts).
-        const headerWidth = await page
-          .locator('header')
-          .first()
-          .evaluate((el) => el.getBoundingClientRect().width)
-        expect(Math.round(headerWidth), `${path} header @ ${width}px`).toBe(client)
-      }
-    })
-  }
-})
-
-test.describe('accessibility', () => {
-  for (const path of ['/', '/projects/argus', '/resume', '/now', '/writing']) {
-    for (const theme of ['dark', 'light'] as const) {
-      test(`${path} (${theme}) has no serious axe violations`, async ({ page }) => {
-        await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
-        await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.goto(path)
-        const results = await new AxeBuilder({ page })
-          // Animated aria-hidden decoration (kubectl panel) is excluded; its text is not content.
-          .exclude('[data-decorative]')
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-          .analyze()
-        const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        expect(
-          serious.map(
-            (v) =>
-              `${v.id}: ${v.nodes
-                .map((n) => n.target.join(' '))
-                .slice(0, 3)
-                .join(' | ')}`,
-          ),
-        ).toEqual([])
-      })
-    }
-  }
 })

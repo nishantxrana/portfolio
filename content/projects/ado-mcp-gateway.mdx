@@ -1,30 +1,45 @@
 ---
 title: ADO MCP Gateway
 slug: ado-mcp-gateway
+tagline: 'Lets AI agents read Azure DevOps without handing them the keys.'
 summary: Multi-tenant MCP server that gives Microsoft Copilot Studio agents read-only, policy-enforced access to many Azure DevOps organizations from a single App Service deployment, with credentials in Key Vault.
-role: Solo engineer · architecture, security, delivery
+role: 'Solo engineer: architecture, security, delivery'
 period: '2026'
-order: 2
+order: 3
+tone: brick
 status: open-source
 stack: [TypeScript, Express 5, MCP SDK, Azure App Service, Azure Key Vault, Managed Identity, Copilot Studio, Vitest]
 highlights:
   - Default-deny tool policy; only reviewed tools and actions are reachable, even after upstream upgrades
   - Every tool call spawns an isolated child process holding only that organization's credentials
   - Uniform 401s with constant-time comparison and failed-auth throttling before the key check
-stat: { value: '1→N', label: 'deployment to orgs' }
+home:
+  intro: 'One deployment serves Copilot Studio agents for many organizations. Each organization has its own keys, limits and credentials, and none can see another.'
+  facts:
+    - 'Everything is denied unless it has been reviewed'
+    - 'Each call runs in its own process with one organization’s credentials'
+    - 'Secrets come from Azure Key Vault in production'
+  why: 'Agents are far more useful when they can read work items, code and pipelines. Connecting each one directly hands it every tool, including the ones that write, and a raw credential.'
+  how:
+    - title: 'Denied until reviewed'
+      text: 'Anything new that appears after an upgrade is rejected until someone approves it.'
+    - title: 'One process per call'
+      text: 'Each call sees only its own organization’s credentials, so a crash or a leak can’t cross over.'
+    - title: 'Errors that give nothing away'
+      text: 'A wrong key, a missing key and an unknown organization all get the same answer.'
 links:
   github: https://github.com/nishantxrana/AzureMcpGateway
-updated: 2026-11-10
+updated: 2026-12-22
 architecture:
   nodes:
-    - { id: agent, label: Copilot Studio, sub: agent per org, col: 0, row: 1, kind: client }
-    - { id: gw, label: Gateway, sub: Express 5 · stateless, col: 1, row: 1 }
-    - { id: policy, label: Tool policy, sub: default-deny, col: 1, row: 0, kind: security }
-    - { id: kv, label: Key Vault, sub: managed identity, col: 1, row: 2, kind: security }
-    - { id: child, label: ADO MCP child, sub: spawned per call, col: 2, row: 1 }
-    - { id: ado, label: Azure DevOps, sub: dev.azure.com/org, col: 3, row: 1, kind: external }
+    - { id: agent, label: Copilot Studio, sub: One agent per organization, col: 0, row: 1, kind: client }
+    - { id: gw, label: Gateway, sub: 'Express, stateless', col: 1, row: 1 }
+    - { id: policy, label: Tool policy, sub: Denied by default, col: 1, row: 0, kind: security }
+    - { id: kv, label: Key Vault, sub: Managed identity, col: 1, row: 2, kind: security }
+    - { id: child, label: Isolated process, sub: One per call, col: 2, row: 1 }
+    - { id: ado, label: Azure DevOps, sub: One organization, col: 3, row: 1, kind: external }
   edges:
-    - { from: agent, to: gw, label: POST /mcp/alias }
+    - { from: agent, to: gw, label: MCP over HTTPS }
     - { from: gw, to: policy }
     - { from: gw, to: kv }
     - { from: gw, to: child, label: stdio }

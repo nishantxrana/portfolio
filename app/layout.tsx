@@ -1,23 +1,20 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google'
+import { Source_Code_Pro, Source_Serif_4 } from 'next/font/google'
 import { site } from '@/content/site'
 import { getPosts, projects } from '@/lib/content'
-import { Header } from '@/components/site/header'
-import { Footer } from '@/components/site/footer'
-import { Providers } from '@/components/site/providers'
-import { CommandMenu } from '@/components/site/command-menu'
-import { themeScript } from '@/components/site/theme'
+import { Search } from '@/components/site/search'
 import './globals.css'
 
-const sans = Geist({ variable: '--font-geist-sans', subsets: ['latin'], display: 'swap' })
-const mono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'], display: 'swap' })
-const serif = Instrument_Serif({
-  variable: '--font-instrument-serif',
+// One family for everything. Italic (project taglines) and code load only where they're used.
+const serif = Source_Serif_4({ variable: '--font-source-serif', subsets: ['latin'], axes: ['opsz'] })
+const italic = Source_Serif_4({
+  variable: '--font-source-serif-italic',
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  display: 'swap',
+  weight: '400', // one plain cut: a tenth of the variable file
+  style: 'italic',
+  preload: false,
 })
+const code = Source_Code_Pro({ variable: '--font-source-code', subsets: ['latin'], preload: false })
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -56,46 +53,41 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0b0c10' },
-    { media: '(prefers-color-scheme: light)', color: '#fafbfc' },
-  ],
-  colorScheme: 'dark light',
+  themeColor: '#ffffff',
+  colorScheme: 'only light',
   viewportFit: 'cover',
 }
 
-/** Command menu lists only the latest posts; the full list is one click away at /writing. */
-const MENU_POSTS = 20
+/** Search lists only the latest posts; the full list is one click away at /writing. */
+const SEARCH_POSTS = 20
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const posts = await getPosts()
-  const hasWriting = posts.length > 0
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`} suppressHydrationWarning>
+    // data-scroll-behavior: Next turns smooth scrolling off while it changes page, so pages open at the top.
+    <html lang="en" className={`${serif.variable} ${italic.variable} ${code.variable}`} data-scroll-behavior="smooth">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable summary" />
       </head>
-      <body className="min-h-dvh overflow-x-clip">
+      <body>
         <a
           href="#main"
-          className="fixed top-3 left-3 z-[100] -translate-y-20 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-transform focus:translate-y-0"
+          className="no-print sr-only z-50 rounded-md bg-ink px-4 py-2 text-note font-semibold text-paper hover:text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-2"
         >
           Skip to content
         </a>
-        <Providers>
-          <Header showWriting={hasWriting} />
-          <CommandMenu
-            projects={projects.map((p) => ({ title: p.title, href: p.url, summary: p.summary }))}
-            posts={posts.slice(0, MENU_POSTS).map((p) => ({ title: p.title, href: p.url, summary: p.summary }))}
-            morePosts={Math.max(0, posts.length - MENU_POSTS)}
-          />
-          <main id="main" tabIndex={-1} className="outline-none">
-            {children}
-          </main>
-          <Footer showWriting={hasWriting} />
-        </Providers>
-        <div className="grain pointer-events-none fixed inset-0 z-[90]" aria-hidden="true" />
+        {children}
+        <Search
+          projects={projects.map((p) => ({
+            title: p.title,
+            href: p.url,
+            keywords: `${p.tagline} ${p.stack.join(' ')}`,
+          }))}
+          posts={posts
+            .slice(0, SEARCH_POSTS)
+            .map((p) => ({ title: p.title, href: p.url, keywords: `${p.summary} ${p.tags.join(' ')}` }))}
+          morePosts={Math.max(0, posts.length - SEARCH_POSTS)}
+        />
       </body>
     </html>
   )

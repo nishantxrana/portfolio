@@ -23,7 +23,7 @@ export async function GET() {
     '',
     '## Case studies',
     '',
-    ...projects.map((p) => `- [${p.title}](${abs(`${p.url}.md`)}): ${p.summary}`),
+    ...projects.map((p) => `- [${p.title}](${abs(`${p.url}.md`)}): ${p.tagline} ${p.summary}`),
     '',
     ...(posts.length
       ? [
@@ -48,6 +48,7 @@ export async function GET() {
     `- [GitHub](${site.social.github})`,
     `- [LinkedIn](${site.social.linkedin})`,
     `- [X](${site.social.x})`,
+    `- [dev.to](${site.social.devto})`,
     `- [RSS](${abs('/rss.xml')})`,
     '',
   ].join('\n')

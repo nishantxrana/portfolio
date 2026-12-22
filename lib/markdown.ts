@@ -15,7 +15,7 @@ import {
   writingPagePath,
   type Project,
 } from '@/lib/content'
-import { architectureToMermaid } from '@/components/fx/architecture'
+import { architectureToMermaid } from '@/lib/workflow'
 import { estimateTokens } from '@/lib/utils'
 
 const abs = (path: string) => `${site.url}${path === '/' ? '' : path}`
@@ -86,7 +86,17 @@ function projectSummaryMd(p: Project) {
     p.links.live && `[Live](${p.links.live})`,
     p.links.github && `[Source](${p.links.github})`,
   ].filter(Boolean)
-  return [`### ${p.title}`, '', p.summary, '', `Stack: ${p.stack.join(', ')}`, '', links.join(' · ')].join('\n')
+  return [
+    `### ${p.title}`,
+    '',
+    `**${p.tagline}**`,
+    '',
+    p.summary,
+    '',
+    `Stack: ${p.stack.join(', ')}`,
+    '',
+    links.join(' · '),
+  ].join('\n')
 }
 
 export function homeMarkdown() {
@@ -101,13 +111,18 @@ export function homeMarkdown() {
     '',
     `**${site.role}** · ${site.tagline} · ${site.location.city}, ${site.location.country}`,
     '',
+    site.intro.lead,
+    '',
+    ...site.intro.more.flatMap((p) => [p, '']),
     site.summary,
     '',
     '## Highlights',
     '',
     ...metrics.map((m) => `- **${m.value.toLocaleString('en-US')}${m.suffix}** ${m.label} (${m.context})`),
     '',
-    '## Selected work',
+    '## Projects',
+    '',
+    site.projectsNote,
     '',
     projects.map(projectSummaryMd).join('\n\n'),
     '',
@@ -133,6 +148,7 @@ export function homeMarkdown() {
     `- LinkedIn: ${site.social.linkedin}`,
     `- GitHub: ${site.social.github}`,
     `- X: ${site.social.x}`,
+    `- dev.to: ${site.social.devto}`,
     `- Résumé: ${abs('/resume')} (${site.resumeUrl ? `PDF: ${site.resumeUrl}, ` : ''}JSON Resume: ${abs('/resume.json')})`,
     footer('/'),
   ].join('\n')
@@ -140,8 +156,8 @@ export function homeMarkdown() {
 
 export function projectsMarkdown() {
   return [
-    frontmatter({ title: `Work — ${site.name}`, url: abs('/projects') }),
-    '# Work',
+    frontmatter({ title: `Projects — ${site.name}`, url: abs('/projects') }),
+    '# Projects',
     '',
     'Case studies with architecture, key decisions and delivery.',
     '',
@@ -156,6 +172,8 @@ export function projectMarkdown(slug: string) {
   return [
     frontmatter({ title: `${p.title} — case study`, description: p.summary, url: abs(p.url), updated: p.updated }),
     `# ${p.title}`,
+    '',
+    `**${p.tagline}**`,
     '',
     p.summary,
     '',

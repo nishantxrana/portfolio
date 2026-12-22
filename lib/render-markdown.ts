@@ -1,5 +1,5 @@
 // Markdown → sanitized HTML for articles fetched from dev.to (lib/devto.ts).
-// Same code styling as the MDX case studies (rehype-pretty-code, dual shiki theme).
+// Same code styling as the MDX case studies (rehype-pretty-code, one light theme).
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
@@ -130,7 +130,7 @@ export async function renderMarkdown(markdown: string, siteUrl: string): Promise
     .use(rehypeRaw)
     .use(rehypeSanitize, schema)
     .use(rehypeSlug)
-    .use(rehypePrettyCode, { theme: { dark: 'github-dark-dimmed', light: 'github-light' }, keepBackground: false })
+    .use(rehypePrettyCode, { theme: 'github-light-high-contrast', keepBackground: false })
     .use(rehypeArticle(toc, siteHost))
     .use(rehypeStringify)
     .process(markdown)
