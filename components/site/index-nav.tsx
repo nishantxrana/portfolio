@@ -141,15 +141,24 @@ export function IndexNav({ name, items, current, pages = [], quietName = false }
     window.addEventListener('touchmove', release, passive)
     window.addEventListener('keydown', release)
     read()
+    // Opened on a #part: fonts arriving can shift the text, so keep its title in place until the page
+    // has settled or the reader moves. Only then do jumps start to glide (html[data-smooth]).
+    const land = () => {
+      if (landed.current || moved || jump.current.at || !location.hash) return
+      const id = CSS.escape(decodeURIComponent(location.hash.slice(1)))
+      inPage(`#${id}`)[0]?.scrollIntoView({ behavior: 'instant' })
+    }
+    document.fonts.addEventListener('loadingdone', land)
     document.fonts.ready.then(() => {
-      // Opened on a #part: the font arriving can shift the text, so line the title up again.
-      if (!landed.current && location.hash && !moved)
-        inPage(`#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`)[0]?.scrollIntoView({ behavior: 'instant' })
-      landed.current = true
+      land()
       placeDots()
+      document.documentElement.dataset.smooth = ''
     })
+    const settled = window.setTimeout(() => (landed.current = true), 2500)
     return () => {
       release()
+      clearTimeout(settled)
+      document.fonts.removeEventListener('loadingdone', land)
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('scrollend', settle)

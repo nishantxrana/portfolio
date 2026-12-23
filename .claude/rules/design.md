@@ -69,6 +69,7 @@ To change a size or colour everywhere, change the token, not the components.
 
 - **Works without JavaScript:** text, links, pictures, the phone sheet (native popover) and "Why and how I built it" (`<details>`).
 - **Motion only answers the reader:** the dot travels, the picture cross-fades, the sheet slides. All of it stops under `prefers-reduced-motion`.
+- **Direct links open in place.** Opening `/#writing` goes straight there; smooth scrolling starts only after the page has settled (`html[data-smooth]`, set in `index-nav.tsx`). Never put `scroll-behavior: smooth` on plain `html`: late fonts then push the title off its mark.
 - **Kept pages.** Next keeps the last few pages in the document, hidden (React Activity). So: look elements up inside the current `.page`, never with `document.querySelector` or `getElementById`; clean up in effects; in tests filter by `visible: true`. `useIdsOnlyWhileVisible` in `index-nav.tsx` stops two pages answering to the same `#id`. Don't remove it.
 - **Nothing `position: fixed` inside an element with `backdrop-filter`, `filter` or `transform`.** The sheet is a sibling of the bar for this reason.
 - **Hydration:** never branch on `typeof window` while rendering; read client-only values in effects.

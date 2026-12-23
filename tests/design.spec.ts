@@ -180,12 +180,26 @@ test.describe('desktop index', () => {
     await expect(where(page)).toHaveText('Work')
   })
 
-  test('a link to a part of the page opens there', async ({ page }) => {
+  test('a link to a part of the page opens there, without gliding past the rest', async ({ page }) => {
+    // Late fonts are what used to push the title away from where it belongs.
+    await page.route('**/*.woff2', async (route) => {
+      await new Promise((r) => setTimeout(r, 600))
+      await route.continue()
+    })
+    await page.addInitScript(() => {
+      const seen: number[] = []
+      Object.assign(window, { seen })
+      addEventListener('scroll', () => seen.push(Math.round(scrollY)))
+    })
     await page.goto('/#writing')
     await expect(where(page)).toHaveText('Writing')
     const top = () => page.locator('#writing h2').evaluate((el) => Math.round(el.getBoundingClientRect().top))
     await expect.poll(top).toBeGreaterThan(50)
+    await page.waitForTimeout(900)
+    expect(await top()).toBeGreaterThan(50)
     expect(await top()).toBeLessThan(110)
+    const stops = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    expect(new Set(stops).size, `scroll positions on the way: ${stops}`).toBeLessThan(6)
   })
 
   test('inner pages open on their own entry and follow their headings', async ({ page }) => {
