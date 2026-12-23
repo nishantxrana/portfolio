@@ -1,66 +1,53 @@
 import Link from 'next/link'
+import { site } from '@/content/site'
 import { cn } from '@/lib/utils'
 
-/** Inner-page header: a shell path breadcrumb, a large title and an optional lede. */
+/** Title block of an inner page. `parent` is the page above it, when there is one. */
 export function PageHeader({
-  path,
   title,
-  lede,
-  meta,
+  parent,
+  tagline,
+  lead,
+  picture,
   size = 'page',
-  className,
   children,
 }: {
-  path: { label: string; href?: string }[]
-  title: React.ReactNode
-  lede?: React.ReactNode
-  meta?: React.ReactNode
-  /** `article` for long titles (dev.to posts): one step smaller than a page title. */
+  title: string
+  parent?: { label: string; href: string }
+  tagline?: string
+  lead?: React.ReactNode
+  /** `<InlinePicture>` for phones: sits between the breadcrumb and the title. */
+  picture?: React.ReactNode
+  /** `article` for long titles: one step smaller than a page title. */
   size?: 'page' | 'article'
-  className?: string
   children?: React.ReactNode
 }) {
   return (
-    <header className={cn('container-page pt-[calc(7rem+env(safe-area-inset-top))] sm:pt-36', className)}>
-      <nav aria-label="Breadcrumb" className="rise font-mono text-xs text-subtle" style={{ ['--i' as string]: 0 }}>
-        <ol className="flex flex-wrap items-center gap-1">
-          <li>
-            <Link href="/" className="hover:text-foreground">
-              ~
+    <header>
+      {/* On wide screens the index already shows the name, so only the parent page is left. */}
+      <nav
+        aria-label="Breadcrumb"
+        className={cn('text-note text-soft wide:mb-4', picture ? 'mb-3' : 'mb-7', !parent && 'wide:hidden')}
+      >
+        <ol className="flex gap-2">
+          <li className="wide:hidden">
+            <Link href="/" className="inline-block py-1">
+              {site.name}
             </Link>
           </li>
-          {path.map((p, i) => (
-            <li key={p.label} className="flex items-center gap-1">
-              <span aria-hidden="true">/</span>
-              {p.href && i < path.length - 1 ? (
-                <Link href={p.href} className="hover:text-foreground">
-                  {p.label}
-                </Link>
-              ) : (
-                <span className="text-muted-foreground" aria-current="page">
-                  {p.label}
-                </span>
-              )}
+          {parent && (
+            <li className="before:mr-2 before:content-['/'] wide:before:content-none">
+              <Link href={parent.href} className="inline-block py-1">
+                {parent.label}
+              </Link>
             </li>
-          ))}
+          )}
         </ol>
       </nav>
-      <h1
-        className={cn('rise mt-8 max-w-4xl font-semibold', size === 'article' ? 'text-article' : 'text-headline')}
-        style={{ ['--i' as string]: 1 }}
-      >
-        {title}
-      </h1>
-      {lede && (
-        <p className="rise mt-6 max-w-2xl text-lede text-muted-foreground" style={{ ['--i' as string]: 2 }}>
-          {lede}
-        </p>
-      )}
-      {meta && (
-        <div className="rise mt-8" style={{ ['--i' as string]: 3 }}>
-          {meta}
-        </div>
-      )}
+      {picture}
+      <h1 className={size === 'article' ? 'text-article' : 'text-name'}>{title}</h1>
+      {tagline && <p className="mt-3 text-lead text-rose italic">{tagline}</p>}
+      {lead && <p className="mt-5 text-lead">{lead}</p>}
       {children}
     </header>
   )

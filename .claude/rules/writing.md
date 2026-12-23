@@ -4,7 +4,7 @@ paths:
   - "lib/devto-fixture.ts"
   - "lib/render-markdown.ts"
   - "app/writing/**"
-  - "components/sections/post-list.tsx"
+  - "components/sections/post-rows.tsx"
   - "components/sections/writing-index.tsx"
   - "app/api/revalidate/**"
 ---
@@ -23,5 +23,5 @@ paths:
   - Sanitize must run before anything adds attributes.
   - dev.to liquid tags become plain links, and `<script>`/`<style>`/`<iframe>` are stripped from the Markdown twin.
   - The HTML is injected with `dangerouslySetInnerHTML` only because it is sanitized.
-- **Fixture.** `lib/devto-fixture.ts` serves 25 sample posts in `next dev` without a username, and when `DEVTO_FIXTURE=1` (test builds). It must never be enabled in a production deploy. Sample posts are `noindex` and badged "sample".
+- **Fixture.** `lib/devto-fixture.ts` serves 25 sample posts in `next dev` without a username, and when `DEVTO_FIXTURE=1` (test builds). It must never be enabled in a production deploy. Sample posts are `noindex` and say "(sample post)".
 - **Refresh.** Posts appear within 24h automatically. `/api/revalidate?key=$REVALIDATE_KEY` forces it; the route returns 404 when the key isn't set.

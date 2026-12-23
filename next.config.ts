@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next'
-import { execSync } from 'node:child_process'
 
 const isDev = process.argv.includes('dev')
 const isBuild = process.argv.includes('build')
@@ -10,28 +9,6 @@ async function buildContent() {
   process.env.VELITE_STARTED = '1'
   const { build } = await import('velite')
   await build({ watch: isDev, clean: !isDev })
-}
-
-// Build metadata shown in the footer deploy card (real values from the deploy, never invented).
-function gitSha() {
-  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA
-  try {
-    return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString()
-      .trim()
-  } catch {
-    return ''
-  }
-}
-function gitBranch() {
-  if (process.env.VERCEL_GIT_COMMIT_REF) return process.env.VERCEL_GIT_COMMIT_REF
-  try {
-    return execSync('git rev-parse --abbrev-ref HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString()
-      .trim()
-  } catch {
-    return ''
-  }
 }
 
 /** First non-empty value among the given env keys, else ''. */
@@ -83,10 +60,6 @@ const nextConfig: NextConfig = {
     DEVTO_USERNAME: pick('DEVTO_USERNAME'),
     // "1" = use the sample articles in lib/devto-fixture.ts (test builds). Never set in production.
     DEVTO_FIXTURE: pick('DEVTO_FIXTURE'),
-    BUILD_SHA: gitSha(),
-    BUILD_BRANCH: gitBranch(),
-    BUILD_TIME: new Date().toISOString(),
-    BUILD_ENV: process.env.VERCEL_ENV ?? (isDev ? 'development' : 'local'),
   },
   turbopack: {
     rules: {
@@ -96,8 +69,19 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The share image's address before v4; old links and social caches still ask for it.
+    return [{ source: '/opengraph-image.png', destination: '/opengraph-image', permanent: true }]
+  },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Photographs are prebuilt files (npm run photos) that change rarely.
+      {
+        source: '/photos/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
+      },
+    ]
   },
 }
 

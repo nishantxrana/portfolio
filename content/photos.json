@@ -1,0 +1,50 @@
+{
+  "kanchenjunga": {
+    "caption": "Kanchenjunga from Darjeeling, 1890",
+    "alt": "Snow-covered Kanchenjunga above layers of misty hills",
+    "credit": "Cleveland Museum of Art",
+    "source": "https://www.clevelandart.org/art/2018.216",
+    "download": "https://openaccess-cdn.clevelandart.org/2018.216/2018.216_print.jpg",
+    "crop": { "trim": [0.03, 0.03, 0.03, 0.075], "x": 0.5, "y": 0 }
+  },
+  "humayuns-tomb": {
+    "caption": "Humayun’s Tomb, Delhi, 1890s",
+    "alt": "The white dome and red arches of Humayun’s Tomb rising above its garden",
+    "credit": "Library of Congress",
+    "source": "https://commons.wikimedia.org/wiki/File:Delhi._Mausoleum_of_Emperor_Humayoon_LCCN2017657611.jpg",
+    "download": "commons:Delhi. Mausoleum of Emperor Humayoon LCCN2017657611.jpg",
+    "crop": { "trim": [0.035, 0.035, 0.035, 0.06], "x": 0.45, "y": 0.5 }
+  },
+  "amber": {
+    "caption": "The lake below Amber Fort, Jaipur, 1890s",
+    "alt": "A still green lake with an island garden, below the hills of Amber Fort",
+    "credit": "Library of Congress",
+    "source": "https://commons.wikimedia.org/wiki/File:Jeypore._Amber_Castle_LCCN2017657617.jpg",
+    "download": "commons:Jeypore. Amber Castle LCCN2017657617.jpg",
+    "crop": { "trim": [0.035, 0.035, 0.035, 0.06], "x": 0.37, "y": 0.35 }
+  },
+  "qutb": {
+    "caption": "The Iron Pillar and Qutb Minar, Delhi, 1890s",
+    "alt": "The Iron Pillar seen through a great stone arch, with the red Qutb Minar behind",
+    "credit": "Library of Congress",
+    "source": "https://commons.wikimedia.org/wiki/File:Delhi._Kutub_Minar_LCCN2017657609.jpg",
+    "download": "commons:Delhi. Kutub Minar LCCN2017657609.jpg",
+    "crop": { "trim": [0.035, 0.035, 0.035, 0.05], "x": 0.6, "y": 0.6 }
+  },
+  "imambara": {
+    "caption": "Bara Imambara, Lucknow, 1890s",
+    "alt": "The minarets and long red courtyard of the Bara Imambara",
+    "credit": "Library of Congress",
+    "source": "https://commons.wikimedia.org/wiki/File:Lucknow._Modjibaman_LCCN2017657623.jpg",
+    "download": "commons:Lucknow. Modjibaman LCCN2017657623.jpg",
+    "crop": { "trim": [0.035, 0.035, 0.035, 0.06], "x": 0.34, "y": 0 }
+  },
+  "beechwood": {
+    "caption": "Darjeeling from Beechwood Park, 1890",
+    "alt": "Tall trees framing the hills and snows at Darjeeling",
+    "credit": "Cleveland Museum of Art",
+    "source": "https://www.clevelandart.org/art/2018.217",
+    "download": "https://openaccess-cdn.clevelandart.org/2018.217/2018.217_print.jpg",
+    "crop": { "trim": [0.03, 0.03, 0.03, 0.08], "x": 0.17, "y": 0.3 }
+  }
+}

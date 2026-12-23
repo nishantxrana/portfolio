@@ -1,35 +1,50 @@
 ---
 title: Argus
 slug: argus
+tagline: 'Azure DevOps monitoring that explains why a build failed.'
 summary: AI-assisted Azure DevOps monitoring platform. Sprint, build, pull request and release visibility in one dashboard, with server-side encrypted PATs and multi-provider AI failure analysis.
-role: Solo engineer · design, build, deploy
+role: 'Solo engineer: design, build, deploy'
 period: '2026'
-order: 1
+order: 2
+tone: pine
 status: open-source
-stack: [Node.js, Express, React, MongoDB, Docker, Azure App Service, GitHub Actions, OpenAI · Groq · Gemini]
+stack: [Node.js, Express, React, MongoDB, Docker, Azure App Service, GitHub Actions, OpenAI, Groq, Gemini]
 highlights:
   - AI diagnoses failed builds, summarizes sprints and explains PRs, with free-model fallback routing across providers
   - Azure DevOps PATs encrypted at rest and never sent to the browser; read-only scopes only
   - Webhooks with polling as a backup feed in-process agents that push alerts to Google Chat
-stat: { value: '5', label: 'read-only ADO scopes' }
+home:
+  intro: 'Sprints, builds, pull requests and releases from several organizations in one dashboard. AI reads the failed build and says what went wrong, and alerts go to Google Chat.'
+  facts:
+    - 'Needs five permissions, all of them read-only'
+    - 'Tokens are encrypted on the server and never reach the browser'
+    - 'Switches between OpenAI, Groq and Gemini when one is rate-limited'
+  why: 'Teams lose hours digging through failed pipelines and guessing at sprint blockers. The information exists, but it’s spread across boards, builds, pull requests and releases, and nothing explains why a build failed.'
+  how:
+    - title: 'Tokens never reach the browser'
+      text: 'Each organization’s token is encrypted on the server and masked in every response.'
+    - title: 'Read-only by default'
+      text: 'It never creates work items, queues builds or posts comments, so a leaked token can’t change anything.'
+    - title: 'Events first, polling as backup'
+      text: 'Azure DevOps sends events as they happen, and scheduled checks catch anything that was missed.'
 links:
   github: https://github.com/nishantxrana/Argus
-updated: 2026-11-16
+updated: 2026-12-22
 architecture:
   nodes:
-    - { id: spa, label: React SPA, sub: JWT + org headers, col: 0, row: 1, kind: client }
-    - { id: api, label: Express API, sub: REST /api, col: 1, row: 1 }
-    - { id: agents, label: Agents & workflows, sub: monitor · analyze · execute, col: 1, row: 2 }
-    - { id: db, label: MongoDB, sub: encrypted PATs, col: 2, row: 0, kind: data }
-    - { id: ado, label: Azure DevOps, sub: read-only, col: 2, row: 1, kind: external }
-    - { id: ai, label: AI providers, sub: OpenAI · Groq · Gemini, col: 2, row: 2, kind: external }
-    - { id: chat, label: Google Chat, sub: alerts, col: 3, row: 2, kind: external }
+    - { id: spa, label: Web app, sub: React dashboard, col: 0, row: 1, kind: client }
+    - { id: db, label: MongoDB, sub: Encrypted tokens, col: 1, row: 0, kind: data }
+    - { id: api, label: Express API, sub: One process, col: 1, row: 1 }
+    - { id: ado, label: Azure DevOps, sub: Read-only, col: 2, row: 1, kind: external }
+    - { id: ai, label: AI providers, sub: 'OpenAI, Groq, Gemini', col: 3, row: 0, kind: external }
+    - { id: agents, label: Agents, sub: 'Monitor, analyze, act', col: 3, row: 1 }
+    - { id: chat, label: Google Chat, sub: Alerts, col: 3, row: 2, kind: external }
   edges:
     - { from: spa, to: api, label: HTTPS }
     - { from: api, to: db }
-    - { from: api, to: ado, label: PAT }
-    - { from: agents, to: ai }
+    - { from: api, to: ado, label: reads }
     - { from: ado, to: agents, label: webhooks }
+    - { from: agents, to: ai }
     - { from: agents, to: chat }
 ---
 

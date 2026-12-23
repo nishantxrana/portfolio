@@ -19,13 +19,18 @@ This site is built to be read by people **and** AI agents. Every HTML route has 
 4. An entry in `app/llms.txt/route.ts`. It appears in `llms-full.txt` via `markdownPaths`.
 5. An entry in `app/sitemap.ts`.
 6. JSON-LD where it fits (`lib/jsonld.ts`), with `breadcrumbs()` at minimum.
-7. An `opengraph-image.tsx` for the section (reuse `renderOg` in `lib/og.tsx`).
-8. Add the path to the `pages` array in `tests/site.spec.ts`. The route-guard test fails if a `page.tsx` has no twin or sitemap entry.
-9. Exactly one `<h1>` per page.
+7. An `opengraph-image.tsx` (reuse `renderOg` in `lib/og.tsx`; pass a photo id, or a project slug to draw its workflow).
+8. `PageShell` with `path`, `headings` (ids that exist on the page) and `pictures`, and an entry in `sitePages` (`lib/nav.ts`) so the index, the phone sheet and search all list it.
+9. Add the path to `pages` in `tests/site.spec.ts` and `everyPage` in `tests/design.spec.ts`. The route-guard test fails if a `page.tsx` has no twin or sitemap entry.
+10. Exactly one `<h1>` per page.
+11. `npm run check:live` after the deploy.
 
 ## Don't break
 
 - **`proxy.ts` negotiation.** `/x.md` and `Accept: text/markdown` rewrite to `/md/...`. The matcher keeps excluding `_next/`, `api/`, `md/` and static files. `Vary: Accept` stays in the `next.config.ts` headers.
+- **Twins say what the page says.** The home twin must contain every project, job, skill, certificate and link the home page shows (tested). A redesign is never a reason to drop something from an agent output: compare them before and after.
+- **Diagrams stay data.** `architecture` in each project's MDX is drawn on the page and written as Mermaid in the twin. Never replace it with an image.
+- **Stable addresses.** Don't rename a route, a slug or a heading id without a redirect in `next.config.ts`.
 - **Robots policy.** `app/robots.txt/route.ts` keeps the Content-Signal policy `ai-train=no, search=yes, ai-input=yes`. Don't add a `public/robots.txt`.
 - **MCP is read-only.** `/api/mcp` tools all have `readOnlyHint: true`. List any new tool in `llms.txt` ("For agents") and in the MCP test.
 - **No request-time data.** No `cookies()`, `headers()`, `connection()`, `Date.now()` or uncached `fetch` in server components. External data goes through a `'use cache'` function with `cacheLife` (expire ≥ 5 min), or the build fails `ensureStatic`.

@@ -7,7 +7,11 @@ import { readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
 const svg = await readFile(new URL('../app/icon.svg', import.meta.url))
-const png = (size) => sharp(svg, { density: Math.ceil((72 * size) / 32) * 2 }).resize(size, size).png().toBuffer()
+const png = (size) =>
+  sharp(svg, { density: Math.ceil((72 * size) / 32) * 2 })
+    .resize(size, size)
+    .png()
+    .toBuffer()
 
 // ICO container holding PNG-encoded images (supported by every current browser and by Google).
 const sizes = [16, 32, 48]

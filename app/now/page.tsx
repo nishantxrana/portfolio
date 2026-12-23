@@ -14,14 +14,5 @@ export const metadata: Metadata = {
 }
 
 export default function NowPage() {
-  return (
-    <ProsePage
-      slug="now"
-      title={
-        <>
-          What I&rsquo;m doing <span className="font-serif font-normal text-accent italic">now</span>.
-        </>
-      }
-    />
-  )
+  return <ProsePage slug="now" title="Now" photo="imambara" />
 }

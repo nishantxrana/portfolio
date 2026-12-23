@@ -22,7 +22,7 @@ The 24h writing cache lives in **Vercel** (Next.js `use cache`), so there's noth
 | Setting | What breaks |
 | --- | --- |
 | Cache Everything / cache rules for HTML | Cloudflare ignores `Vary: Accept`, so agents get HTML instead of Markdown or the reverse, and pages go stale after deploys |
-| Rocket Loader | Rewrites Next.js `<script>` tags, so hydration fails and menus and the theme toggle stop working |
+| Rocket Loader | Rewrites Next.js `<script>` tags, so hydration fails and the index, search and copy buttons stop working |
 | Email Address Obfuscation | Rewrites `mailto:` links in the HTML, causing a React hydration mismatch |
 | Managed robots.txt / "Block AI bots" / AI Labyrinth | Overrides the Content-Signal policy and blocks the agents this site is built for |
 | Bot Fight Mode / JS challenges on `/api/mcp`, `*.md`, `/llms*.txt` | MCP clients and agents can't solve challenges |

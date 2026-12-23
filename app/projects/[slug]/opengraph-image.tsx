@@ -11,5 +11,5 @@ export function generateStaticParams() {
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const p = getProject((await params).slug)
-  return renderOg({ eyebrow: `case study / ${p?.slug ?? ''}`, title: p?.title ?? 'Case study', subtitle: p?.summary })
+  return renderOg({ title: p?.title ?? 'Case study', subtitle: p?.tagline, project: p?.slug })
 }

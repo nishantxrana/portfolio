@@ -1,32 +1,49 @@
 ---
 title: Soloship
 slug: soloship
+tagline: 'Finds every way one person can get a change to production alone.'
 summary: Audits an Azure DevOps organization with a read-only token and shows every way one person can get a change to production alone, across branch policies, permissions, pipelines and approvals. Web app and CLI, nothing stored.
-role: Solo engineer · product, design, build
+role: 'Solo engineer: product, design, build'
 period: '2026'
 order: 4
+tone: plum
 status: open-source
 stack: [TypeScript, Next.js, React, Tailwind CSS, Zod, pnpm, Turborepo, Vitest]
 highlights:
   - Joins branch policies, permissions, pipelines, environments and approvals into paths, and names the people on each one
   - Every request is checked against a fixed allow-list in the page and again on the proxy, so even a full-access token can only make the listed reads
   - Anything the token can't read is reported as not checked, never guessed and never counted as passing
-stat: { value: '17', label: 'rules' }
+home:
+  intro: 'It reads branch policies, permissions, pipelines and approvals across an Azure DevOps organization, connects them into paths, and names the people on each one. It runs as a web app and a command-line tool.'
+  facts:
+    - '17 rules, each with the people, the route and how to fix it'
+    - 'Read-only: every request is checked against a fixed list, twice'
+    - 'Says “not checked” when it can’t read something, never guesses'
+  why: '“Nobody can ship to production without a second person” depends on settings spread across many Azure DevOps screens. Each one can look fine alone. The risk is in how they combine.'
+  how:
+    - title: 'What could happen, and what did'
+      text: 'Risky settings are kept apart from real activity, such as direct pushes to a production branch or skipped policies.'
+    - title: 'Safe to point at a real organization'
+      text: 'Every call is matched against a fixed list before it is sent, and again by the server before it is passed on.'
+    - title: 'Nothing is kept'
+      text: 'The token lives in the tab’s memory, and results stay there until you export them. Secret values are never fetched.'
+    - title: 'Honest about gaps'
+      text: 'Areas you turn off are labelled skipped, not passed, so a clean result can’t hide what wasn’t checked.'
 links:
   github: https://github.com/nishantxrana/soloship
   live: https://soloship.nishantxrana.com
-updated: 2026-12-18
+updated: 2026-12-22
 architecture:
   nodes:
-    - { id: snap, label: JSON snapshot, sub: export · reopen offline, col: 0, row: 0, kind: data }
-    - { id: tab, label: Browser tab, sub: scanner + core rules, col: 0, row: 1, kind: client }
-    - { id: vault, label: IndexedDB lock, sub: optional · 30 min, col: 0, row: 2, kind: security }
-    - { id: proxy, label: /api/ado proxy, sub: stateless · allow-list, col: 1, row: 1, kind: security }
-    - { id: ado, label: dev.azure.com, sub: read-only, col: 2, row: 1, kind: external }
+    - { id: snap, label: JSON snapshot, sub: 'Export, reopen offline', col: 0, row: 0, kind: data }
+    - { id: tab, label: Browser tab, sub: Scanner and rules, col: 0, row: 1, kind: client }
+    - { id: vault, label: IndexedDB lock, sub: 'Optional, 30 minutes', col: 0, row: 2, kind: security }
+    - { id: proxy, label: Server proxy, sub: 'Stateless, fixed allow-list', col: 1, row: 1, kind: security }
+    - { id: ado, label: Azure DevOps, sub: Read-only, col: 2, row: 1, kind: external }
   edges:
     - { from: tab, to: snap, label: export }
     - { from: tab, to: vault }
-    - { from: tab, to: proxy, label: allow-listed }
+    - { from: tab, to: proxy, label: allowed reads }
     - { from: proxy, to: ado }
 ---
 

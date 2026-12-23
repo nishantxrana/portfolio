@@ -63,7 +63,10 @@ await check('/index.md twin', async () => {
 
 await check('robots.txt keeps the Content-Signal policy', async () => {
   const txt = await (await get('/robots.txt')).text()
-  assert(txt.includes('Content-Signal: ai-train=no, search=yes, ai-input=yes'), 'Content-Signal line missing or changed')
+  assert(
+    txt.includes('Content-Signal: ai-train=no, search=yes, ai-input=yes'),
+    'Content-Signal line missing or changed',
+  )
   assert(txt.includes('Sitemap:'), 'Sitemap line missing')
 })
 
@@ -94,8 +97,23 @@ await check('MCP tools/list', async () => {
   })
   assert(res.status === 200, `status ${res.status} (a Cloudflare challenge would show up here)`)
   const body = await res.text()
-  for (const tool of ['get_profile', 'list_projects', 'get_project', 'list_posts', 'get_post', 'get_resume', 'search_content'])
+  for (const tool of [
+    'get_profile',
+    'list_projects',
+    'get_project',
+    'list_posts',
+    'get_post',
+    'get_resume',
+    'search_content',
+  ])
     assert(body.includes(tool), `tool ${tool} missing`)
+})
+
+await check('photographs and share images are served', async () => {
+  const photo = await get('/photos/kanchenjunga-tall-900.avif')
+  assert(photo.status === 200, `photo status ${photo.status}`)
+  const share = await get('/opengraph-image')
+  assert(share.headers.get('content-type') === 'image/png', `share image ${share.headers.get('content-type')}`)
 })
 
 await check('an AI crawler user agent is not blocked', async () => {

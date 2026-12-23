@@ -15,7 +15,7 @@ export function personNode() {
     jobTitle: site.role,
     description: site.summary,
     url: site.url,
-    image: `${site.url}/opengraph-image.png`,
+    image: `${site.url}/opengraph-image`,
     email: `mailto:${site.email}`,
     address: { '@type': 'PostalAddress', addressRegion: site.location.city, addressCountry: site.location.countryCode },
     worksFor: { '@type': 'Organization', name: site.worksFor.name, url: site.worksFor.url },
@@ -34,7 +34,7 @@ export function personNode() {
       name: e.title,
       skills: e.technologies.join(', '),
     })),
-    sameAs: [site.social.github, site.social.linkedin, site.social.x],
+    sameAs: [site.social.github, site.social.linkedin, site.social.x, site.social.devto],
   }
 }
 
@@ -84,6 +84,7 @@ export function projectGraph(p: Project) {
       '@type': 'SoftwareSourceCode',
       '@id': `${site.url}${p.url}#project`,
       name: p.title,
+      headline: p.tagline,
       description: p.summary,
       url: `${site.url}${p.url}`,
       ...(p.links.github ? { codeRepository: p.links.github } : {}),
@@ -93,7 +94,7 @@ export function projectGraph(p: Project) {
       dateModified: p.updated,
     },
     breadcrumbs([
-      { name: 'Work', path: '/projects' },
+      { name: 'Projects', path: '/projects' },
       { name: p.title, path: p.url },
     ]),
     personNode(),

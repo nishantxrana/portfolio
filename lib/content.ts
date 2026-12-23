@@ -7,8 +7,10 @@ export { getPostContent, getPosts }
 
 export const projects: Project[] = [...allProjects].sort((a, b) => a.order - b.order)
 
-/** Home page shows at most this many featured case studies; /projects shows all. */
+/** The home page shows at most this many `featured` projects, by `order`, then "See all N projects". */
 export const FEATURED_LIMIT = 3
+/** /projects opens with this many; the rest are one click away, so a long list never becomes endless scrolling. */
+export const PROJECTS_SHOWN = 6
 export const featuredProjects: Project[] = projects.filter((p) => p.featured).slice(0, FEATURED_LIMIT)
 
 export const pages: Page[] = allPages

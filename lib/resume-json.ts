@@ -17,6 +17,7 @@ export function buildJsonResume() {
         { network: 'GitHub', username: 'nishantxrana', url: site.social.github },
         { network: 'LinkedIn', username: 'nishantxrana', url: site.social.linkedin },
         { network: 'X', username: 'nshntrn', url: site.social.x },
+        { network: 'dev.to', username: 'nishantxrana', url: site.social.devto },
       ],
     },
     work: experiences.map((e) => ({

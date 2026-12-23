@@ -1,29 +1,44 @@
 ---
 title: ToolDock
 slug: tooldock
+tagline: 'Fourteen browser tools for Azure DevOps variable groups and settings.'
 summary: Browser-only toolkit for Azure DevOps engineers. Fourteen focused tools for variable groups, App Service settings and release variables, plus guided migrations between projects, organizations and Jira.
-role: Solo engineer · product, design, build
+role: 'Solo engineer: product, design, build'
 period: '2026'
-order: 3
+order: 1
+tone: blue
 status: open-source
 stack: [React, TypeScript, Vite, Zustand, ExcelJS, IndexedDB, Web Crypto, Vercel Edge Middleware]
 highlights:
   - No backend, no database, no telemetry; the PAT lives only in memory unless you opt in
   - Opt-in session vault encrypts the PAT with AES-GCM under a non-extractable key
   - Resumable migrations for variable groups, repos, pipelines, Boards and Jira, each ending in an actionable report
-stat: { value: '14', label: 'tools' }
+home:
+  intro: 'Search a key across every group, compare up to eight groups side by side, export to Excel, or move repos, pipelines and boards to another organization. Each one replaces a portal, a spreadsheet and a lot of copy-paste.'
+  facts:
+    - 'No backend, no database, no tracking'
+    - 'Your token stays in memory unless you choose to save it, encrypted'
+    - 'Migrations can stop and resume, and end with a report'
+  why: 'Managing variable groups across environments usually means the portal, a spreadsheet and a lot of copy-paste, and most third-party tools want your token on their server.'
+  how:
+    - title: 'You see every change first'
+      text: 'Only three of the tools write anything. Each shows the exact plan and asks before it starts.'
+    - title: 'A proxy that allows only what the app uses'
+      text: 'Requests are limited to the exact endpoints the app calls, and must come from the app itself.'
+    - title: 'Secrets are never silently lost'
+      text: 'Exports keep secret, empty and not set apart, so a round trip never wipes a real secret.'
 links:
   github: https://github.com/nishantxrana/tooldock
   live: https://tooldock.nishantxrana.com
-updated: 2026-11-30
+updated: 2026-12-22
 architecture:
   nodes:
-    - { id: spa, label: ToolDock SPA, sub: PAT in memory, col: 0, row: 1, kind: client }
-    - { id: vault, label: IndexedDB vault, sub: AES-GCM · opt-in, col: 0, row: 2, kind: security }
-    - { id: edge, label: Edge proxy, sub: allow-listed methods, col: 1, row: 1, kind: security }
-    - { id: ado, label: dev.azure.com, sub: projects · groups, col: 2, row: 0, kind: external }
-    - { id: vsrm, label: vsrm.dev.azure.com, sub: release defs, col: 2, row: 1, kind: external }
-    - { id: jira, label: Jira Cloud, sub: read-only, col: 2, row: 2, kind: external }
+    - { id: spa, label: ToolDock, sub: Token stays in memory, col: 0, row: 1, kind: client }
+    - { id: vault, label: Encrypted vault, sub: 'Optional, AES-GCM', col: 0, row: 2, kind: security }
+    - { id: edge, label: Edge proxy, sub: Only the calls it needs, col: 1, row: 1, kind: security }
+    - { id: ado, label: Azure DevOps, sub: Projects and groups, col: 2, row: 0, kind: external }
+    - { id: vsrm, label: Release service, sub: Release definitions, col: 2, row: 1, kind: external }
+    - { id: jira, label: Jira Cloud, sub: Read-only, col: 2, row: 2, kind: external }
   edges:
     - { from: spa, to: vault }
     - { from: spa, to: edge, label: same-origin }

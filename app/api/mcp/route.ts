@@ -37,6 +37,7 @@ const handler = createMcpHandler(
             projects.map((p) => ({
               slug: p.slug,
               title: p.title,
+              tagline: p.tagline,
               summary: p.summary,
               stack: p.stack,
               url: `${site.url}${p.url}`,
@@ -170,7 +171,7 @@ const handler = createMcpHandler(
     )
   },
   {
-    serverInfo: { name: `${site.name} portfolio`, version: '3.0.0' },
+    serverInfo: { name: `${site.name} portfolio`, version: '4.0.0' },
     instructions: `Read-only tools describing ${site.name}, a ${site.role}. Start with get_profile; list_posts / get_post cover articles. Contact: ${site.email}.`,
   },
 )

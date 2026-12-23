@@ -2,9 +2,17 @@
 // Source: the owner's résumé PDF — copy its claims exactly; these feed the site, JSON Resume and MCP.
 
 export interface Highlight {
+  /** The résumé's own sentence, word for word. */
   text: string
-  metric?: string
+  /** The opening words of `text`, shown in bold on the site. Must match the start of `text` exactly. */
+  lead: string
   badge?: string
+}
+
+/** What follows the lead, as its own sentence. */
+export function highlightRest(h: Highlight) {
+  const rest = h.text.slice(h.lead.length).replace(/^[,\s]+/, '')
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
 }
 
 export interface Experience {
@@ -23,7 +31,6 @@ export interface SkillCategory {
   id: string
   name: string
   description: string
-  accent: 'accent' | 'cyan' | 'amber'
   skills: string[]
 }
 
@@ -57,32 +64,36 @@ export const experiences: Experience[] = [
     start: '2025-01',
     highlights: [
       {
+        lead: 'Reduced Azure costs by 30% for American Express',
         text: 'Reduced Azure costs by 30% for American Express by right-sizing over-provisioned resources and migrating VMs to App Services and Function Apps.',
-        metric: '30%',
       },
       {
+        lead: 'Deployed 20+ .NET microservices to Azure Kubernetes Service (AKS)',
         text: 'Deployed 20+ .NET microservices to Azure Kubernetes Service (AKS) using Docker and Helm, enabling high availability and zero-downtime rollbacks.',
-        metric: '20+',
       },
       {
+        lead: 'Automated CI/CD pipelines',
         text: 'Automated CI/CD pipelines across Azure DevOps, GitLab CI/CD and Jenkins for multiple client environments.',
       },
       {
+        lead: 'Improved incident detection',
         text: 'Improved incident detection with Prometheus, Grafana, Azure Monitor and Application Insights alerting.',
       },
       {
+        lead: 'Optimized IIS release deployments',
         text: 'Optimized IIS release deployments by stopping upload and backup folders from being packaged and synced, using an MSBuild exclude argument and skip directives.',
       },
       {
+        lead: 'Designed a migration of classic release pipeline variables',
         text: 'Designed a migration of classic release pipeline variables into Azure DevOps Variable Group Libraries across 5 Function Apps and 3 environments.',
-        metric: '5×3',
       },
       {
+        lead: 'Created a security audit report',
         text: 'Created a security audit report on Azure DevOps repositories and pipelines covering credentials in config files, shared production VM access and variables missing from variable groups.',
       },
       {
+        lead: 'Built an Azure OpenAI RAG tool that turns meeting transcripts into requirement documents',
         text: 'Built an Azure OpenAI RAG tool that turns meeting transcripts into requirement documents, winning a company-wide hackathon (1,300+ employees).',
-        metric: '1,300+',
         badge: 'Winner',
       },
     ],
@@ -113,7 +124,6 @@ export const skillCategories: SkillCategory[] = [
     id: 'cloud',
     name: 'Cloud',
     description: 'Microsoft Azure services',
-    accent: 'accent',
     skills: [
       'Microsoft Azure',
       'AKS',
@@ -133,14 +143,12 @@ export const skillCategories: SkillCategory[] = [
     id: 'iac-containers',
     name: 'IaC & Containers',
     description: 'Infrastructure and orchestration',
-    accent: 'cyan',
     skills: ['Terraform', 'Infrastructure as Code (IaC)', 'Docker', 'Kubernetes', 'Helm'],
   },
   {
     id: 'cicd',
     name: 'CI/CD & Tooling',
     description: 'Pipelines and delivery',
-    accent: 'amber',
     skills: [
       'CI/CD',
       'Azure DevOps (YAML pipelines, Repos, Artifacts)',
@@ -157,14 +165,12 @@ export const skillCategories: SkillCategory[] = [
     id: 'observability',
     name: 'Observability & Scripting',
     description: 'Monitoring and automation',
-    accent: 'accent',
     skills: ['Azure Monitor', 'Application Insights', 'Prometheus', 'Grafana', 'Bash', 'PowerShell', 'Python'],
   },
   {
     id: 'ai-web',
     name: 'AI & Web',
     description: 'AI platforms and application stack',
-    accent: 'cyan',
     skills: [
       'Azure OpenAI',
       'Azure AI Foundry',
@@ -212,7 +218,7 @@ export const certifications: Certification[] = [
   },
 ]
 
-/** Headline metrics for the hero. */
+/** Headline numbers for the Markdown twin and MCP. Every one is a résumé claim. */
 export const metrics = [
   { value: 30, suffix: '%', label: 'Azure cost cut', context: 'American Express' },
   { value: 20, suffix: '+', label: 'Microservices on AKS', context: 'Helm · zero-downtime' },

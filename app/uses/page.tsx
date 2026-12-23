@@ -14,14 +14,5 @@ export const metadata: Metadata = {
 }
 
 export default function UsesPage() {
-  return (
-    <ProsePage
-      slug="uses"
-      title={
-        <>
-          The <span className="font-serif font-normal text-accent italic">toolbox</span>.
-        </>
-      }
-    />
-  )
+  return <ProsePage slug="uses" title="Uses" photo="qutb" />
 }
